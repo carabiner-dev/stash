@@ -891,7 +891,8 @@ func (x *PushPoliciesResponse) GetResults() []*PolicyResult {
 	return nil
 }
 
-// AppendPolicyRequest stores one document as the next version of a lineage.
+// AppendPolicyRequest stores one document in a lineage, under the revision it
+// declares.
 type AppendPolicyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Namespace (empty string = default namespace).
@@ -1009,15 +1010,16 @@ func (x *AppendPolicyResponse) GetResult() *PolicyResult {
 	return nil
 }
 
-// GetPolicyRequest retrieves a policy version.
+// GetPolicyRequest retrieves a revision of a policy.
 type GetPolicyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Namespace (empty string = default namespace).
 	Namespace string `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
 	// The lineage to read.
 	LineageId string `protobuf:"bytes,2,opt,name=lineage_id,json=lineageId,proto3" json:"lineage_id,omitempty"`
-	// The version to read. When absent, the lineage's latest version is returned;
-	// versions are 0-based, so an explicit 0 is version 0, not "latest".
+	// The revision to read, at its latest issue. When absent, the lineage's
+	// highest revision is returned; an explicit 0 is revision 0, where documents
+	// that declare no version collect, not "latest".
 	Version *int64 `protobuf:"varint,3,opt,name=version,proto3,oneof" json:"version,omitempty"`
 	// If true, only return the raw stored document.
 	RawOnly bool `protobuf:"varint,4,opt,name=raw_only,json=rawOnly,proto3" json:"raw_only,omitempty"`
@@ -1092,7 +1094,7 @@ func (x *GetPolicyRequest) GetOrgId() string {
 	return ""
 }
 
-// GetPolicyResponse carries a policy version and its stored bytes.
+// GetPolicyResponse carries a revision's latest issue and its stored bytes.
 type GetPolicyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Policy        *Policy                `protobuf:"bytes,1,opt,name=policy,proto3" json:"policy,omitempty"`
@@ -1145,15 +1147,15 @@ func (x *GetPolicyResponse) GetRaw() []byte {
 	return nil
 }
 
-// DeletePolicyRequest removes a lineage or one of its versions.
+// DeletePolicyRequest removes a lineage or one of its revisions.
 type DeletePolicyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Namespace (empty string = default namespace).
 	Namespace string `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
 	// The lineage to delete from.
 	LineageId string `protobuf:"bytes,2,opt,name=lineage_id,json=lineageId,proto3" json:"lineage_id,omitempty"`
-	// The version to delete. When absent the whole lineage (every version) is
-	// deleted; when present only that 0-based version is deleted.
+	// The revision to delete, with every issue of it. When absent the whole
+	// lineage is deleted.
 	Version *int64 `protobuf:"varint,3,opt,name=version,proto3,oneof" json:"version,omitempty"`
 	// Organization ID (required, must be valid DNS hostname).
 	OrgId         string `protobuf:"bytes,10,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
@@ -1219,7 +1221,7 @@ func (x *DeletePolicyRequest) GetOrgId() string {
 	return ""
 }
 
-// DeletePolicyResponse reports how many versions were deleted.
+// DeletePolicyResponse reports how many documents were deleted.
 type DeletePolicyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Deleted       int64                  `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
@@ -1319,7 +1321,8 @@ func (x *ListPoliciesRequest) GetOrgId() string {
 	return ""
 }
 
-// ListPoliciesResponse carries one entry per lineage, at its latest version.
+// ListPoliciesResponse carries one entry per lineage, at its highest
+// revision's latest issue.
 type ListPoliciesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Policies      []*Policy              `protobuf:"bytes,1,rep,name=policies,proto3" json:"policies,omitempty"`
@@ -1364,7 +1367,7 @@ func (x *ListPoliciesResponse) GetPolicies() []*Policy {
 	return nil
 }
 
-// ListPolicyVersionsRequest lists the versions of one lineage.
+// ListPolicyVersionsRequest lists the documents of one lineage.
 type ListPolicyVersionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Namespace (empty string = default namespace).
@@ -1428,7 +1431,8 @@ func (x *ListPolicyVersionsRequest) GetOrgId() string {
 	return ""
 }
 
-// ListPolicyVersionsResponse carries every version of a lineage, newest first.
+// ListPolicyVersionsResponse carries every document of a lineage: revisions
+// newest first, each with its issues newest first.
 type ListPolicyVersionsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Policies      []*Policy              `protobuf:"bytes,1,rep,name=policies,proto3" json:"policies,omitempty"`

@@ -25,12 +25,27 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Policy is one version of a policy lineage. A lineage — keyed by
-// (org, namespace, lineage_id) — is an append-only sequence of ampel policy
-// documents; version orders its members and is 0-based (the first is version 0).
+// Policy is one document of a policy lineage. A lineage — keyed by
+// (org, namespace, lineage_id) — holds revisions of an ampel policy document.
+//
+// A revision is the version the document declares (meta.version). Numbered
+// revisions start at 1 and grow by one: with the latest at N, a document
+// declaring N+1 is a new revision and anything higher is refused. A document
+// that declares no version is stored in revision 0, where all such documents
+// collect. The store assigns no version.
+//
+// A revision stored again is reissued: the store keeps every issue and the
+// revision reads as its latest, typically the same policy with a later
+// expiration. So the address
+//
+//	stash://<org>/policies/<namespace>/<lineage>@<revision>
+//
+// keeps answering as the revision is renewed, whatever revisions are stored
+// after it; with no "@<revision>" it is the lineage's highest revision.
 type Policy struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	LineageId        string                 `protobuf:"bytes,1,opt,name=lineage_id,json=lineageId,proto3" json:"lineage_id,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	LineageId string                 `protobuf:"bytes,1,opt,name=lineage_id,json=lineageId,proto3" json:"lineage_id,omitempty"`
+	// The revision this document is of.
 	Version          int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
 	DocumentKind     string                 `protobuf:"bytes,3,opt,name=document_kind,json=documentKind,proto3" json:"document_kind,omitempty"` // policy | policyset | policygroup
 	ContentHash      string                 `protobuf:"bytes,4,opt,name=content_hash,json=contentHash,proto3" json:"content_hash,omitempty"`
@@ -146,16 +161,17 @@ func (x *Policy) GetCreatedAt() *timestamppb.Timestamp {
 
 // PolicyResult is the outcome of storing one policy document.
 type PolicyResult struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	LineageId        string                 `protobuf:"bytes,1,opt,name=lineage_id,json=lineageId,proto3" json:"lineage_id,omitempty"`
-	Version          int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
-	DocumentKind     string                 `protobuf:"bytes,3,opt,name=document_kind,json=documentKind,proto3" json:"document_kind,omitempty"`
-	ContentHash      string                 `protobuf:"bytes,4,opt,name=content_hash,json=contentHash,proto3" json:"content_hash,omitempty"`
-	Signed           bool                   `protobuf:"varint,5,opt,name=signed,proto3" json:"signed,omitempty"`
-	Validated        bool                   `protobuf:"varint,6,opt,name=validated,proto3" json:"validated,omitempty"`
-	SignerIdentities []string               `protobuf:"bytes,7,rep,name=signer_identities,json=signerIdentities,proto3" json:"signer_identities,omitempty"`
-	// existed is true when the exact document was already the lineage head, so the
-	// upload was an idempotent no-op rather than a new version.
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	LineageId string                 `protobuf:"bytes,1,opt,name=lineage_id,json=lineageId,proto3" json:"lineage_id,omitempty"`
+	// The revision the document was stored under: the one it declares.
+	Version          int64    `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	DocumentKind     string   `protobuf:"bytes,3,opt,name=document_kind,json=documentKind,proto3" json:"document_kind,omitempty"`
+	ContentHash      string   `protobuf:"bytes,4,opt,name=content_hash,json=contentHash,proto3" json:"content_hash,omitempty"`
+	Signed           bool     `protobuf:"varint,5,opt,name=signed,proto3" json:"signed,omitempty"`
+	Validated        bool     `protobuf:"varint,6,opt,name=validated,proto3" json:"validated,omitempty"`
+	SignerIdentities []string `protobuf:"bytes,7,rep,name=signer_identities,json=signerIdentities,proto3" json:"signer_identities,omitempty"`
+	// existed is true when the exact document was already its revision's latest
+	// issue, so the upload was an idempotent no-op.
 	Existed       bool   `protobuf:"varint,8,opt,name=existed,proto3" json:"existed,omitempty"`
 	Error         string `protobuf:"bytes,9,opt,name=error,proto3" json:"error,omitempty"` // set when this document was rejected
 	unknownFields protoimpl.UnknownFields

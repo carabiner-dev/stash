@@ -81,7 +81,7 @@ func (o *PolicyAppendOptions) AddFlags(cmd *cobra.Command) {
 	o.ClientOptions.AddFlags(cmd)
 	cmd.Flags().BoolVar(&o.Stdin, "stdin", false, "Read the policy document from stdin")
 	cmd.Flags().StringVarP(&o.Namespace, "namespace", "n", "", "Namespace for the policy (default: empty)")
-	cmd.Flags().StringVar(&o.Lineage, "lineage", "", "Lineage ID to append the new version to (required)")
+	cmd.Flags().StringVar(&o.Lineage, "lineage", "", "Lineage ID to append the document to (required)")
 }
 
 // PolicyGetOptions holds the options for the policy get command.
@@ -120,7 +120,7 @@ func (o *PolicyGetOptions) AddFlags(cmd *cobra.Command) {
 	o.ClientOptions.AddFlags(cmd)
 	cmd.Flags().StringVarP(&o.Namespace, "namespace", "n", "", "Namespace for the policy (default: empty)")
 	cmd.Flags().StringVar(&o.Lineage, "lineage", "", "Lineage ID to read (required)")
-	cmd.Flags().Int64Var(&o.Version, "version", -1, "Version to read (0-based; default: latest)")
+	cmd.Flags().Int64Var(&o.Version, "version", -1, "Revision to read, at its latest issue (default: the highest)")
 	cmd.Flags().BoolVar(&o.Raw, "raw", false, "Print only the raw stored policy document")
 }
 
@@ -129,10 +129,24 @@ func AddPolicy(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:   "policy",
 		Short: "Manage policy lineages",
-		Long: `Push, append, and read append-only policy lineages.
+		Long: `Push, append, and read policy lineages.
 
-A policy lineage — keyed by (org, namespace, lineage id) — is an append-only
-sequence of policy documents; versions are 0-based.`,
+A policy lineage, keyed by (org, namespace, lineage id), holds revisions of a
+policy document. A revision is the version the document declares
+(meta.version):
+
+  - numbered revisions start at 1 and grow by one: with the latest at N, a
+    document declaring N+1 is a new revision and anything higher is refused;
+  - a document that declares no version is stored in revision 0, where all
+    such documents collect. The store assigns no version: to get revisions,
+    number your documents;
+  - a revision stored again is reissued. The store keeps every issue and the
+    revision reads as its latest, typically the same policy with a later
+    expiration.
+
+So stash://<org>/policies/<namespace>/<lineage>@<revision> keeps answering as a
+revision is renewed, whatever revisions are stored after it. Without
+"@<revision>" it is the lineage's highest revision.`,
 	}
 
 	addPolicyPushCommand(cmd)
@@ -255,8 +269,10 @@ func addPolicyAppendCommand(parent *cobra.Command) {
 	opts := defaultPolicyAppendOptions
 	cmd := &cobra.Command{
 		Use:   "append [file]",
-		Short: "Append a policy document as the next version of a lineage",
-		Long: `Append one policy document as the next version of a named lineage.
+		Short: "Append a policy document to a lineage",
+		Long: `Append one policy document to a named lineage, under the revision it
+declares: the next one is a new revision, one the lineage has is reissued, and
+a document that declares no version is stored in revision 0.
 
 The lineage is created if it does not exist. Exactly one document is stored,
 read from a file argument or from stdin with --stdin.
@@ -329,18 +345,19 @@ func addPolicyGetCommand(parent *cobra.Command) {
 	opts := defaultPolicyGetOptions
 	cmd := &cobra.Command{
 		Use:   "get",
-		Short: "Get a policy version from Stash",
-		Long: `Get a version of a policy lineage from the Stash server.
+		Short: "Get a policy revision from Stash",
+		Long: `Get a revision of a policy lineage from the Stash server, at its latest
+issue.
 
-By default the latest version is returned; pass --version to read a specific
-0-based version. By default the metadata is printed; pass --raw to print only
-the raw stored document.
+By default the lineage's highest revision is returned; pass --version to read
+a specific revision (0 is where documents with no version collect). By default
+the metadata is printed; pass --raw to print only the raw stored document.
 
 Examples:
-  # Get the latest version of a lineage
+  # Get the highest revision of a lineage
   stash policy get --lineage my-policy
 
-  # Get a specific version
+  # Get a specific revision
   stash policy get --lineage my-policy --version 2
 
   # Get only the raw stored document
@@ -446,7 +463,7 @@ func addPolicyListCommand(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:   cmdNameList,
 		Short: "List policy lineages in a namespace",
-		Long: `List every policy lineage in a namespace, each shown at its latest version.
+		Long: `List every policy lineage in a namespace, each shown at its highest revision.
 
 Examples:
   # List policies in the default namespace
@@ -519,7 +536,7 @@ func (o *PolicyVersionsOptions) Config() *command.OptionsSetConfig {
 func (o *PolicyVersionsOptions) AddFlags(cmd *cobra.Command) {
 	o.ClientOptions.AddFlags(cmd)
 	cmd.Flags().StringVarP(&o.Namespace, "namespace", "n", "", "Namespace for the lineage (default: empty)")
-	cmd.Flags().StringVar(&o.Lineage, "lineage", "", "Lineage ID to list versions of (required)")
+	cmd.Flags().StringVar(&o.Lineage, "lineage", "", "Lineage ID to list the documents of (required)")
 }
 
 // addPolicyVersionsCommand adds the policy versions command.
@@ -527,8 +544,10 @@ func addPolicyVersionsCommand(parent *cobra.Command) {
 	opts := defaultPolicyVersionsOptions
 	cmd := &cobra.Command{
 		Use:   "versions",
-		Short: "List the versions of a policy lineage",
-		Long: `List every version of one policy lineage, newest first.
+		Short: "List the documents of a policy lineage",
+		Long: `List every document of one policy lineage: its revisions newest first,
+and under each revision its issues newest first (a revision is listed once
+for every time it was stored).
 
 Examples:
   # List the versions of a lineage
@@ -601,7 +620,7 @@ func (o *PolicyDeleteOptions) AddFlags(cmd *cobra.Command) {
 	o.ClientOptions.AddFlags(cmd)
 	cmd.Flags().StringVarP(&o.Namespace, "namespace", "n", "", "Namespace for the policy (default: empty)")
 	cmd.Flags().StringVar(&o.Lineage, "lineage", "", "Lineage ID to delete from (required)")
-	cmd.Flags().Int64Var(&o.Version, "version", -1, "Version to delete (0-based); omit to delete the whole lineage")
+	cmd.Flags().Int64Var(&o.Version, "version", -1, "Revision to delete, with every issue of it; omit to delete the whole lineage")
 }
 
 // addPolicyDeleteCommand adds the policy delete command.
@@ -609,18 +628,18 @@ func addPolicyDeleteCommand(parent *cobra.Command) {
 	opts := defaultPolicyDeleteOptions
 	cmd := &cobra.Command{
 		Use:   "delete",
-		Short: "Delete a policy lineage or version from Stash",
-		Long: `Delete a whole policy lineage, or one version of it.
+		Short: "Delete a policy lineage or revision from Stash",
+		Long: `Delete a whole policy lineage, or one revision of it.
 
-By default the whole lineage (every version) is deleted; pass --version to
-delete only that 0-based version. Deleting the current head makes the previous
-version the lineage's latest.
+By default the whole lineage is deleted; pass --version to delete only that
+revision, with every issue of it. Deleting the highest revision makes the one
+before it the lineage's latest.
 
 Examples:
   # Delete a whole lineage
   stash policy delete --lineage my-policy
 
-  # Delete only version 3
+  # Delete only revision 3
   stash policy delete --lineage my-policy --version 3`,
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return opts.Validate()

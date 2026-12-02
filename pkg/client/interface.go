@@ -88,12 +88,15 @@ type StashClient interface {
 	// orgID must be specified.
 	PushPolicies(ctx context.Context, orgID, namespace string, policies [][]byte) ([]*PolicyResult, error)
 
-	// AppendPolicy stores one document as the next version of a named lineage.
+	// AppendPolicy stores one document in a named lineage, under the revision it
+	// declares: the next is a new revision, one the lineage has is reissued, and
+	// a document that declares none is stored in revision 0.
 	// orgID must be specified.
 	AppendPolicy(ctx context.Context, orgID, namespace, lineageID string, policy []byte) (*PolicyResult, error)
 
 	// GetPolicy retrieves one version of a policy lineage. A nil version reads
-	// the latest version; versions are 0-based, so a non-nil 0 reads version 0.
+	// the highest revision; a non-nil 0 reads revision 0, where documents that
+	// declare no version collect. A revision is read at its latest issue.
 	// It returns the policy metadata and the raw stored document.
 	// orgID must be specified.
 	GetPolicy(ctx context.Context, orgID, namespace, lineageID string, version *int64) (*Policy, []byte, error)

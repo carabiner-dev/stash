@@ -13,8 +13,12 @@
 //
 // The token resource form stash enforces, stash://<org>/policies/<namespace>,
 // is its prefix, so a locator can stand as a resource restriction without
-// translating. The lineage is required to fetch; "@<version>" pins a version
-// and its absence reads the lineage's head. "_" names the default namespace.
+// translating. The lineage is required to fetch. "@<version>" names a
+// revision of the policy, which the store answers at its latest issue: a
+// revision stored again is reissued, so the same locator keeps reading the
+// revision as it is renewed, whatever revisions are stored after it. Its
+// absence reads the lineage's highest revision. "_" names the default
+// namespace.
 // The server address and the bearer come from the client environment
 // (STASH_URL, STASH_TOKEN or the credentials manager), never from the
 // locator.
@@ -44,7 +48,7 @@ type Locator struct {
 	Org       string
 	Namespace string
 	LineageID string
-	// Version is nil for the lineage's head.
+	// Version is the revision to read; nil for the lineage's highest.
 	Version *int64
 }
 

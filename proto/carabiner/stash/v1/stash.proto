@@ -40,25 +40,28 @@ service StashService {
   // is taken from its own id.
   rpc PushPolicies(PushPoliciesRequest) returns (PushPoliciesResponse);
 
-  // AppendPolicy stores one document as the next version of a named lineage.
-  // The lineage is supplied out of band, so the document need carry neither an
-  // id nor a version.
+  // AppendPolicy stores one document in a named lineage, under the revision
+  // it declares: the next one is a new revision, one the lineage has is
+  // reissued, and a document that declares no version is stored in revision
+  // 0. The lineage id comes from the request, so the document need carry no
+  // id.
   rpc AppendPolicy(AppendPolicyRequest) returns (AppendPolicyResponse);
 
-  // GetPolicy retrieves one version of a policy lineage, or its latest version
-  // when no version is given.
+  // GetPolicy retrieves one revision of a policy lineage at its latest issue,
+  // or the lineage's highest revision when none is given.
   rpc GetPolicy(GetPolicyRequest) returns (GetPolicyResponse);
 
-  // DeletePolicy removes a whole policy lineage, or one version of it when a
-  // version is given. Deleting the current head makes the previous version the
-  // lineage's latest.
+  // DeletePolicy removes a whole policy lineage, or one revision of it with
+  // every issue when a version is given. Deleting the highest revision makes
+  // the one before it the lineage's latest.
   rpc DeletePolicy(DeletePolicyRequest) returns (DeletePolicyResponse);
 
-  // ListPolicies lists the policy lineages in a namespace, each as its latest
-  // version.
+  // ListPolicies lists the policy lineages in a namespace, each at its highest
+  // revision's latest issue.
   rpc ListPolicies(ListPoliciesRequest) returns (ListPoliciesResponse);
 
-  // ListPolicyVersions lists every version of one policy lineage, newest first.
+  // ListPolicyVersions lists every document of one policy lineage: its
+  // revisions newest first, each with its issues newest first.
   rpc ListPolicyVersions(ListPolicyVersionsRequest) returns (ListPolicyVersionsResponse);
 
   // CreateNamespace creates a namespace in an organization.
@@ -208,7 +211,8 @@ message PushPoliciesResponse {
   repeated PolicyResult results = 1;
 }
 
-// AppendPolicyRequest stores one document as the next version of a lineage.
+// AppendPolicyRequest stores one document in a lineage, under the revision it
+// declares.
 message AppendPolicyRequest {
   // Namespace (empty string = default namespace).
   string namespace = 1;
@@ -228,7 +232,7 @@ message AppendPolicyResponse {
   PolicyResult result = 1;
 }
 
-// GetPolicyRequest retrieves a policy version.
+// GetPolicyRequest retrieves a revision of a policy.
 message GetPolicyRequest {
   // Namespace (empty string = default namespace).
   string namespace = 1;
@@ -236,8 +240,9 @@ message GetPolicyRequest {
   // The lineage to read.
   string lineage_id = 2;
 
-  // The version to read. When absent, the lineage's latest version is returned;
-  // versions are 0-based, so an explicit 0 is version 0, not "latest".
+  // The revision to read, at its latest issue. When absent, the lineage's
+  // highest revision is returned; an explicit 0 is revision 0, where documents
+  // that declare no version collect, not "latest".
   optional int64 version = 3;
 
   // If true, only return the raw stored document.
@@ -247,13 +252,13 @@ message GetPolicyRequest {
   string org_id = 10;
 }
 
-// GetPolicyResponse carries a policy version and its stored bytes.
+// GetPolicyResponse carries a revision's latest issue and its stored bytes.
 message GetPolicyResponse {
   Policy policy = 1;
   bytes raw = 2; // the stored policy document
 }
 
-// DeletePolicyRequest removes a lineage or one of its versions.
+// DeletePolicyRequest removes a lineage or one of its revisions.
 message DeletePolicyRequest {
   // Namespace (empty string = default namespace).
   string namespace = 1;
@@ -261,15 +266,15 @@ message DeletePolicyRequest {
   // The lineage to delete from.
   string lineage_id = 2;
 
-  // The version to delete. When absent the whole lineage (every version) is
-  // deleted; when present only that 0-based version is deleted.
+  // The revision to delete, with every issue of it. When absent the whole
+  // lineage is deleted.
   optional int64 version = 3;
 
   // Organization ID (required, must be valid DNS hostname).
   string org_id = 10;
 }
 
-// DeletePolicyResponse reports how many versions were deleted.
+// DeletePolicyResponse reports how many documents were deleted.
 message DeletePolicyResponse {
   int64 deleted = 1;
 }
@@ -283,12 +288,13 @@ message ListPoliciesRequest {
   string org_id = 10;
 }
 
-// ListPoliciesResponse carries one entry per lineage, at its latest version.
+// ListPoliciesResponse carries one entry per lineage, at its highest
+// revision's latest issue.
 message ListPoliciesResponse {
   repeated Policy policies = 1;
 }
 
-// ListPolicyVersionsRequest lists the versions of one lineage.
+// ListPolicyVersionsRequest lists the documents of one lineage.
 message ListPolicyVersionsRequest {
   // Namespace (empty string = default namespace).
   string namespace = 1;
@@ -300,7 +306,8 @@ message ListPolicyVersionsRequest {
   string org_id = 10;
 }
 
-// ListPolicyVersionsResponse carries every version of a lineage, newest first.
+// ListPolicyVersionsResponse carries every document of a lineage: revisions
+// newest first, each with its issues newest first.
 message ListPolicyVersionsResponse {
   repeated Policy policies = 1;
 }

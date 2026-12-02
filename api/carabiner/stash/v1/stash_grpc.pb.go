@@ -66,21 +66,24 @@ type StashServiceClient interface {
 	// PushPolicies stores one or more policy documents. Each document's lineage
 	// is taken from its own id.
 	PushPolicies(ctx context.Context, in *PushPoliciesRequest, opts ...grpc.CallOption) (*PushPoliciesResponse, error)
-	// AppendPolicy stores one document as the next version of a named lineage.
-	// The lineage is supplied out of band, so the document need carry neither an
-	// id nor a version.
+	// AppendPolicy stores one document in a named lineage, under the revision
+	// it declares: the next one is a new revision, one the lineage has is
+	// reissued, and a document that declares no version is stored in revision
+	// 0. The lineage id comes from the request, so the document need carry no
+	// id.
 	AppendPolicy(ctx context.Context, in *AppendPolicyRequest, opts ...grpc.CallOption) (*AppendPolicyResponse, error)
-	// GetPolicy retrieves one version of a policy lineage, or its latest version
-	// when no version is given.
+	// GetPolicy retrieves one revision of a policy lineage at its latest issue,
+	// or the lineage's highest revision when none is given.
 	GetPolicy(ctx context.Context, in *GetPolicyRequest, opts ...grpc.CallOption) (*GetPolicyResponse, error)
-	// DeletePolicy removes a whole policy lineage, or one version of it when a
-	// version is given. Deleting the current head makes the previous version the
-	// lineage's latest.
+	// DeletePolicy removes a whole policy lineage, or one revision of it with
+	// every issue when a version is given. Deleting the highest revision makes
+	// the one before it the lineage's latest.
 	DeletePolicy(ctx context.Context, in *DeletePolicyRequest, opts ...grpc.CallOption) (*DeletePolicyResponse, error)
-	// ListPolicies lists the policy lineages in a namespace, each as its latest
-	// version.
+	// ListPolicies lists the policy lineages in a namespace, each at its highest
+	// revision's latest issue.
 	ListPolicies(ctx context.Context, in *ListPoliciesRequest, opts ...grpc.CallOption) (*ListPoliciesResponse, error)
-	// ListPolicyVersions lists every version of one policy lineage, newest first.
+	// ListPolicyVersions lists every document of one policy lineage: its
+	// revisions newest first, each with its issues newest first.
 	ListPolicyVersions(ctx context.Context, in *ListPolicyVersionsRequest, opts ...grpc.CallOption) (*ListPolicyVersionsResponse, error)
 	// CreateNamespace creates a namespace in an organization.
 	CreateNamespace(ctx context.Context, in *CreateNamespaceRequest, opts ...grpc.CallOption) (*CreateNamespaceResponse, error)
@@ -330,21 +333,24 @@ type StashServiceServer interface {
 	// PushPolicies stores one or more policy documents. Each document's lineage
 	// is taken from its own id.
 	PushPolicies(context.Context, *PushPoliciesRequest) (*PushPoliciesResponse, error)
-	// AppendPolicy stores one document as the next version of a named lineage.
-	// The lineage is supplied out of band, so the document need carry neither an
-	// id nor a version.
+	// AppendPolicy stores one document in a named lineage, under the revision
+	// it declares: the next one is a new revision, one the lineage has is
+	// reissued, and a document that declares no version is stored in revision
+	// 0. The lineage id comes from the request, so the document need carry no
+	// id.
 	AppendPolicy(context.Context, *AppendPolicyRequest) (*AppendPolicyResponse, error)
-	// GetPolicy retrieves one version of a policy lineage, or its latest version
-	// when no version is given.
+	// GetPolicy retrieves one revision of a policy lineage at its latest issue,
+	// or the lineage's highest revision when none is given.
 	GetPolicy(context.Context, *GetPolicyRequest) (*GetPolicyResponse, error)
-	// DeletePolicy removes a whole policy lineage, or one version of it when a
-	// version is given. Deleting the current head makes the previous version the
-	// lineage's latest.
+	// DeletePolicy removes a whole policy lineage, or one revision of it with
+	// every issue when a version is given. Deleting the highest revision makes
+	// the one before it the lineage's latest.
 	DeletePolicy(context.Context, *DeletePolicyRequest) (*DeletePolicyResponse, error)
-	// ListPolicies lists the policy lineages in a namespace, each as its latest
-	// version.
+	// ListPolicies lists the policy lineages in a namespace, each at its highest
+	// revision's latest issue.
 	ListPolicies(context.Context, *ListPoliciesRequest) (*ListPoliciesResponse, error)
-	// ListPolicyVersions lists every version of one policy lineage, newest first.
+	// ListPolicyVersions lists every document of one policy lineage: its
+	// revisions newest first, each with its issues newest first.
 	ListPolicyVersions(context.Context, *ListPolicyVersionsRequest) (*ListPolicyVersionsResponse, error)
 	// CreateNamespace creates a namespace in an organization.
 	CreateNamespace(context.Context, *CreateNamespaceRequest) (*CreateNamespaceResponse, error)

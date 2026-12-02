@@ -652,7 +652,9 @@ func (c *GRPCClient) PushPolicies(ctx context.Context, orgID, namespace string, 
 	return results, nil
 }
 
-// AppendPolicy stores one document as the next version of a named lineage.
+// AppendPolicy stores one document in a named lineage, under the revision it
+// declares: the next is a new revision, one the lineage has is reissued, and
+// a document that declares none is stored in revision 0.
 func (c *GRPCClient) AppendPolicy(ctx context.Context, orgID, namespace, lineageID string, policy []byte) (*PolicyResult, error) {
 	if len(policy) == 0 {
 		return nil, fmt.Errorf("no policy provided")
@@ -688,7 +690,8 @@ func (c *GRPCClient) AppendPolicy(ctx context.Context, orgID, namespace, lineage
 }
 
 // GetPolicy retrieves one version of a policy lineage. A nil version reads the
-// latest version; versions are 0-based, so a non-nil 0 reads version 0.
+// highest revision; a non-nil 0 reads revision 0, where documents that
+// declare no version collect. A revision is read at its latest issue.
 func (c *GRPCClient) GetPolicy(ctx context.Context, orgID, namespace, lineageID string, version *int64) (*Policy, []byte, error) {
 	// Resolve orgID - derive from token if not provided
 	resolvedOrgID, err := c.resolveOrgID(ctx, orgID)

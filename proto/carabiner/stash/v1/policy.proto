@@ -9,11 +9,26 @@ option go_package = "github.com/carabiner-dev/stash/api/carabiner/stash/v1;stash
 
 import "google/protobuf/timestamp.proto";
 
-// Policy is one version of a policy lineage. A lineage — keyed by
-// (org, namespace, lineage_id) — is an append-only sequence of ampel policy
-// documents; version orders its members and is 0-based (the first is version 0).
+// Policy is one document of a policy lineage. A lineage — keyed by
+// (org, namespace, lineage_id) — holds revisions of an ampel policy document.
+//
+// A revision is the version the document declares (meta.version). Numbered
+// revisions start at 1 and grow by one: with the latest at N, a document
+// declaring N+1 is a new revision and anything higher is refused. A document
+// that declares no version is stored in revision 0, where all such documents
+// collect. The store assigns no version.
+//
+// A revision stored again is reissued: the store keeps every issue and the
+// revision reads as its latest, typically the same policy with a later
+// expiration. So the address
+//
+//	stash://<org>/policies/<namespace>/<lineage>@<revision>
+//
+// keeps answering as the revision is renewed, whatever revisions are stored
+// after it; with no "@<revision>" it is the lineage's highest revision.
 message Policy {
   string lineage_id = 1;
+  // The revision this document is of.
   int64 version = 2;
   string document_kind = 3; // policy | policyset | policygroup
   string content_hash = 4;
@@ -28,14 +43,15 @@ message Policy {
 // PolicyResult is the outcome of storing one policy document.
 message PolicyResult {
   string lineage_id = 1;
+  // The revision the document was stored under: the one it declares.
   int64 version = 2;
   string document_kind = 3;
   string content_hash = 4;
   bool signed = 5;
   bool validated = 6;
   repeated string signer_identities = 7;
-  // existed is true when the exact document was already the lineage head, so the
-  // upload was an idempotent no-op rather than a new version.
+  // existed is true when the exact document was already its revision's latest
+  // issue, so the upload was an idempotent no-op.
   bool existed = 8;
   string error = 9; // set when this document was rejected
 }

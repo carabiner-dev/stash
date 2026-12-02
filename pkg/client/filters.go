@@ -179,7 +179,8 @@ type PublicKey struct {
 
 // Policy is the metadata of one version of a policy lineage. A lineage — keyed
 // by (org, namespace, lineage_id) — is an append-only sequence of policy
-// documents; Version orders its members and is 0-based (the first is version 0).
+// documents. Version is the revision a document is of: the version it declares,
+// numbered from 1, or 0 for one that declares none.
 type Policy struct {
 	LineageID        string    `json:"lineage_id"`
 	Version          int64     `json:"version"`
