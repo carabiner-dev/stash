@@ -3,7 +3,7 @@ module github.com/carabiner-dev/stash
 go 1.26.0
 
 require (
-	github.com/carabiner-dev/command v0.3.4
+	github.com/carabiner-dev/command v0.3.5
 	github.com/carabiner-dev/deadrop v0.0.0-20260228173914-d95e9ea2877d
 	github.com/carabiner-dev/termtable v1.1.2
 	github.com/policylabs/collector v0.4.3
