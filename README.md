@@ -109,6 +109,10 @@ stash list --subject-regex.uri "pkg:.*"
 # Filter by subject digest
 stash list --subject.digest.algorithm sha256 --subject.digest.value a1b2c3...
 
+# Filter by an annotation of a subject (the same subject has to match
+# the other subject filters too)
+stash list --subject.digest gitCommit:a1b2c3... --subject.annotation dev.carabiner.complianceTarget=<target id>
+
 # Filter by signer identity
 stash list --signer "user@example.com"
 

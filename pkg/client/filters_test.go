@@ -26,3 +26,20 @@ func TestFiltersCreatedBoundsToQueryParams(t *testing.T) {
 		t.Errorf("unset bounds must not be sent: %v", unset)
 	}
 }
+
+// Each annotation of a subject travels under its own key, as digests do.
+func TestFiltersSubjectAnnotationsToQueryParams(t *testing.T) {
+	params := (&Filters{SubjectAnnotations: map[string]string{
+		"dev.carabiner.complianceTarget": "t-1",
+		"other":                          "",
+	}}).toQueryParams(nil)
+	if got := params.Get("subject.annotation.dev.carabiner.complianceTarget"); got != "t-1" {
+		t.Errorf("annotation = %q", got)
+	}
+	if !params.Has("subject.annotation.other") {
+		t.Errorf("an annotation with an empty value must be sent: %v", params)
+	}
+	if unset := (&Filters{PredicateType: "p"}).toQueryParams(nil); len(unset) != 1 {
+		t.Errorf("no annotations must send none: %v", unset)
+	}
+}

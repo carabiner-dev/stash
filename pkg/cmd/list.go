@@ -33,12 +33,14 @@ type ListOptions struct {
 	SubjectNameRegex string
 	SubjectURIRegex  string
 	SubjectDigest    []string // Raw digest strings in format "algo:value"
-	SignerIdentity   string
-	SignedOnly       bool
-	ValidatedOnly    bool
-	Limit            int
-	Cursor           string
-	JSON             bool
+	// SubjectAnnotation are annotations of a subject, "key=value".
+	SubjectAnnotation []string
+	SignerIdentity    string
+	SignedOnly        bool
+	ValidatedOnly     bool
+	Limit             int
+	Cursor            string
+	JSON              bool
 }
 
 var defaultListOptions = ListOptions{
@@ -75,6 +77,7 @@ func (lo *ListOptions) AddFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&lo.SubjectNameRegex, "subject-regex.name", "", "Filter by subject name regex (max 256 chars)")
 	cmd.Flags().StringVar(&lo.SubjectURIRegex, "subject-regex.uri", "", "Filter by subject URI regex (max 256 chars)")
 	cmd.Flags().StringSliceVar(&lo.SubjectDigest, "subject.digest", nil, "Filter by subject digest (algo:value, can be repeated)")
+	cmd.Flags().StringArrayVar(&lo.SubjectAnnotation, "subject.annotation", nil, "Filter by an annotation of a subject (key=value, can be repeated)")
 	cmd.Flags().StringVar(&lo.SignerIdentity, "signer", "", "Filter by signer identity")
 	cmd.Flags().BoolVar(&lo.SignedOnly, "signed", false, "Show only signed attestations")
 	cmd.Flags().BoolVar(&lo.ValidatedOnly, "validated", false, "Show only validated attestations")
@@ -151,17 +154,31 @@ Examples:
 				}
 			}
 
+			// Parse subject annotations from "key=value" format
+			var subjectAnnotations map[string]string
+			for _, annotation := range opts.SubjectAnnotation {
+				key, value, found := strings.Cut(annotation, "=")
+				if !found || key == "" {
+					return fmt.Errorf("invalid annotation format %q: expected key=value", annotation)
+				}
+				if subjectAnnotations == nil {
+					subjectAnnotations = make(map[string]string)
+				}
+				subjectAnnotations[key] = value
+			}
+
 			// Build filters
 			filters := &client.Filters{
-				PredicateType:    opts.PredicateType,
-				SubjectName:      opts.SubjectName,
-				SubjectURI:       opts.SubjectURI,
-				SubjectNameRegex: opts.SubjectNameRegex,
-				SubjectURIRegex:  opts.SubjectURIRegex,
-				SubjectDigest:    subjectDigest,
-				SignerIdentity:   opts.SignerIdentity,
-				SignedOnly:       opts.SignedOnly,
-				ValidatedOnly:    opts.ValidatedOnly,
+				SubjectAnnotations: subjectAnnotations,
+				PredicateType:      opts.PredicateType,
+				SubjectName:        opts.SubjectName,
+				SubjectURI:         opts.SubjectURI,
+				SubjectNameRegex:   opts.SubjectNameRegex,
+				SubjectURIRegex:    opts.SubjectURIRegex,
+				SubjectDigest:      subjectDigest,
+				SignerIdentity:     opts.SignerIdentity,
+				SignedOnly:         opts.SignedOnly,
+				ValidatedOnly:      opts.ValidatedOnly,
 			}
 
 			cursor := &client.Cursor{

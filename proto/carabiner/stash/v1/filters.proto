@@ -25,6 +25,13 @@ message Filters {
   // created_until is the inclusive upper bound on when the attestation was
   // stored; unset means no upper bound.
   google.protobuf.Timestamp created_until = 11;
+
+  // subject_annotations selects the attestations with a subject that
+  // carries every one of these annotations with exactly these values
+  // (key -> value). Only annotations whose value is a string can be
+  // matched. It narrows the other subject filters: the same subject has to
+  // match them all.
+  map<string, string> subject_annotations = 12;
 }
 
 // Cursor for pagination.

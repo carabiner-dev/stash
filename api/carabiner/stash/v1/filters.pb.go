@@ -39,9 +39,15 @@ type Filters struct {
 	CreatedSince *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_since,json=createdSince,proto3" json:"created_since,omitempty"`
 	// created_until is the inclusive upper bound on when the attestation was
 	// stored; unset means no upper bound.
-	CreatedUntil  *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=created_until,json=createdUntil,proto3" json:"created_until,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CreatedUntil *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=created_until,json=createdUntil,proto3" json:"created_until,omitempty"`
+	// subject_annotations selects the attestations with a subject that
+	// carries every one of these annotations with exactly these values
+	// (key -> value). Only annotations whose value is a string can be
+	// matched. It narrows the other subject filters: the same subject has to
+	// match them all.
+	SubjectAnnotations map[string]string `protobuf:"bytes,12,rep,name=subject_annotations,json=subjectAnnotations,proto3" json:"subject_annotations,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Filters) Reset() {
@@ -151,6 +157,13 @@ func (x *Filters) GetCreatedUntil() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Filters) GetSubjectAnnotations() map[string]string {
+	if x != nil {
+		return x.SubjectAnnotations
+	}
+	return nil
+}
+
 // Cursor for pagination.
 type Cursor struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -208,7 +221,7 @@ var File_carabiner_stash_v1_filters_proto protoreflect.FileDescriptor
 
 const file_carabiner_stash_v1_filters_proto_rawDesc = "" +
 	"\n" +
-	" carabiner/stash/v1/filters.proto\x12\x12carabiner.stash.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xda\x04\n" +
+	" carabiner/stash/v1/filters.proto\x12\x12carabiner.stash.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x87\x06\n" +
 	"\aFilters\x12%\n" +
 	"\x0epredicate_type\x18\x01 \x01(\tR\rpredicateType\x12!\n" +
 	"\fsubject_name\x18\x02 \x01(\tR\vsubjectName\x12U\n" +
@@ -223,8 +236,12 @@ const file_carabiner_stash_v1_filters_proto_rawDesc = "" +
 	"\x0evalidated_only\x18\t \x01(\bR\rvalidatedOnly\x12?\n" +
 	"\rcreated_since\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\fcreatedSince\x12?\n" +
-	"\rcreated_until\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\fcreatedUntil\x1a@\n" +
+	"\rcreated_until\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\fcreatedUntil\x12d\n" +
+	"\x13subject_annotations\x18\f \x03(\v23.carabiner.stash.v1.Filters.SubjectAnnotationsEntryR\x12subjectAnnotations\x1a@\n" +
 	"\x12SubjectDigestEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1aE\n" +
+	"\x17SubjectAnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"6\n" +
 	"\x06Cursor\x12\x14\n" +
@@ -244,22 +261,24 @@ func file_carabiner_stash_v1_filters_proto_rawDescGZIP() []byte {
 	return file_carabiner_stash_v1_filters_proto_rawDescData
 }
 
-var file_carabiner_stash_v1_filters_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_carabiner_stash_v1_filters_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_carabiner_stash_v1_filters_proto_goTypes = []any{
 	(*Filters)(nil),               // 0: carabiner.stash.v1.Filters
 	(*Cursor)(nil),                // 1: carabiner.stash.v1.Cursor
 	nil,                           // 2: carabiner.stash.v1.Filters.SubjectDigestEntry
-	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
+	nil,                           // 3: carabiner.stash.v1.Filters.SubjectAnnotationsEntry
+	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
 }
 var file_carabiner_stash_v1_filters_proto_depIdxs = []int32{
 	2, // 0: carabiner.stash.v1.Filters.subject_digest:type_name -> carabiner.stash.v1.Filters.SubjectDigestEntry
-	3, // 1: carabiner.stash.v1.Filters.created_since:type_name -> google.protobuf.Timestamp
-	3, // 2: carabiner.stash.v1.Filters.created_until:type_name -> google.protobuf.Timestamp
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	4, // 1: carabiner.stash.v1.Filters.created_since:type_name -> google.protobuf.Timestamp
+	4, // 2: carabiner.stash.v1.Filters.created_until:type_name -> google.protobuf.Timestamp
+	3, // 3: carabiner.stash.v1.Filters.subject_annotations:type_name -> carabiner.stash.v1.Filters.SubjectAnnotationsEntry
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_carabiner_stash_v1_filters_proto_init() }
@@ -273,7 +292,7 @@ func file_carabiner_stash_v1_filters_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_carabiner_stash_v1_filters_proto_rawDesc), len(file_carabiner_stash_v1_filters_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

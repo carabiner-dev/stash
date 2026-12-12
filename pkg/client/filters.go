@@ -20,6 +20,11 @@ type Filters struct {
 	// SubjectURI filters by exact subject URI.
 	SubjectURI string
 
+	// SubjectAnnotations filters by the annotations of a subject (key ->
+	// value): the subject carries every one, with exactly that value. Only
+	// annotations whose value is a string can be matched.
+	SubjectAnnotations map[string]string
+
 	// SubjectNameRegex filters by subject name regex (max 256 chars).
 	SubjectNameRegex string
 
@@ -69,6 +74,9 @@ func (f *Filters) toQueryParams(cursor *Cursor) url.Values {
 		}
 		if f.SubjectURI != "" {
 			params.Set("subject.uri", f.SubjectURI)
+		}
+		for key, value := range f.SubjectAnnotations {
+			params.Set("subject.annotation."+key, value)
 		}
 		if f.SubjectNameRegex != "" {
 			params.Set("subject_regex.name", f.SubjectNameRegex)

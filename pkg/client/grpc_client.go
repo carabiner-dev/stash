@@ -342,6 +342,8 @@ func (c *GRPCClient) ListAttestations(ctx context.Context, orgID, namespace stri
 			SignerIdentity:   filters.SignerIdentity,
 			SignedOnly:       filters.SignedOnly,
 			ValidatedOnly:    filters.ValidatedOnly,
+
+			SubjectAnnotations: filters.SubjectAnnotations,
 		}
 		if !filters.CreatedSince.IsZero() {
 			req.Filters.CreatedSince = timestamppb.New(filters.CreatedSince)
