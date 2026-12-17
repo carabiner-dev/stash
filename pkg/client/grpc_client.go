@@ -154,11 +154,21 @@ func (c *GRPCClient) ctxWithAuth(ctx context.Context) (context.Context, error) {
 
 // UploadAttestations uploads one or more attestations to the server.
 func (c *GRPCClient) UploadAttestations(ctx context.Context, orgID, namespace string, attestations [][]byte) ([]*UploadResult, error) {
+	return c.UploadAttestationsWithMetadata(ctx, orgID, namespace, attestations, nil)
+}
+
+// UploadAttestationsWithMetadata uploads attestations with what the store
+// is to keep beside each: metadata is empty, or has one entry for each
+// attestation in the same order, nil for one that has none.
+func (c *GRPCClient) UploadAttestationsWithMetadata(ctx context.Context, orgID, namespace string, attestations [][]byte, uploadMetadata []*Metadata) ([]*UploadResult, error) {
 	if len(attestations) == 0 {
 		return nil, fmt.Errorf("no attestations provided")
 	}
 	if len(attestations) > 100 {
 		return nil, fmt.Errorf("batch size exceeds maximum of 100")
+	}
+	if err := checkUploadMetadata(attestations, uploadMetadata); err != nil {
+		return nil, err
 	}
 
 	// Resolve orgID - derive from token if not provided
@@ -180,6 +190,7 @@ func (c *GRPCClient) UploadAttestations(ctx context.Context, orgID, namespace st
 	resp, err := c.client.UploadAttestations(authCtx, &stashv1.UploadAttestationsRequest{
 		Namespace:    namespace,
 		Attestations: attestations,
+		Metadata:     metadataToProto(uploadMetadata),
 		OrgId:        resolvedOrgID,
 	})
 	if err != nil {

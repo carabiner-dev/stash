@@ -14,8 +14,6 @@ import (
 // document's lineage is derived from its own id. Returns one result per
 // submitted document, in order.
 // orgID must be specified.
-//
-//nolint:dupl // intentionally mirrors the REST UploadAttestations flow
 func (c *Client) PushPolicies(ctx context.Context, orgID, namespace string, policies [][]byte) ([]*PolicyResult, error) {
 	if len(policies) == 0 {
 		return nil, fmt.Errorf("no policies provided")

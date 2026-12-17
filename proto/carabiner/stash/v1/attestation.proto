@@ -21,6 +21,41 @@ message Attestation {
   google.protobuf.Timestamp created_at = 10;
   google.protobuf.Timestamp predicate_timestamp = 11;
   google.protobuf.Timestamp updated_at = 12;
+
+  // What the store keeps about the attestation beside it. Unset when the
+  // uploader gave none.
+  Metadata metadata = 13;
+}
+
+// Metadata is what the store keeps about an attestation that the
+// attestation does not say of itself: it is beside the envelope, never
+// inside it, so no signature covers it and no envelope is changed to hold
+// it. It is the uploader's word, given once, with the upload that first
+// stores the attestation: uploading the same attestation again does not
+// change it.
+message Metadata {
+  // Where the attestation was before it was uploaded, when the uploader
+  // did not make it but found it.
+  Origin origin = 1;
+
+  // Whatever else the uploader records about it. Keys and values are the
+  // uploader's; the store keeps them and gives them back.
+  map<string, string> annotations = 2;
+}
+
+// Origin is where an attestation was found: by a mirror that copies into
+// the store what other systems publish, or by anybody uploading what they
+// did not make.
+message Origin {
+  // The kind of place, in the uploader's words: "release", "note", "oci".
+  string type = 1;
+
+  // The place itself: a release asset's URL, a commit's note, an image
+  // reference.
+  string uri = 2;
+
+  // When it was read from there.
+  google.protobuf.Timestamp retrieved_at = 3;
 }
 
 // Subject represents a resource descriptor from an attestation.

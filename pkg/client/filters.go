@@ -1,6 +1,7 @@
 package client
 
 import (
+	"fmt"
 	"net/url"
 	"strconv"
 	"time"
@@ -131,6 +132,51 @@ type Attestation struct {
 	UpdatedAt            time.Time  `json:"updated_at"`
 	RawStoragePath       string     `json:"raw_storage_path,omitempty"`
 	PredicateStoragePath string     `json:"predicate_storage_path,omitempty"`
+	// Metadata is what the store keeps beside the attestation, nil when
+	// its uploader gave none.
+	Metadata *Metadata `json:"metadata,omitempty"`
+}
+
+// Metadata is what the store keeps about an attestation that the
+// attestation does not say of itself. It is beside the envelope, never
+// inside it: no signature covers it. It is the uploader's word, given with
+// the upload that first stores the attestation; uploading the same
+// attestation again does not change it.
+type Metadata struct {
+	// Origin is where the attestation was before it was uploaded, when the
+	// uploader did not make it but found it.
+	Origin *Origin `json:"origin,omitempty"`
+	// Annotations are whatever else the uploader records about it.
+	Annotations map[string]string `json:"annotations,omitempty"`
+}
+
+// Origin is where an attestation was found.
+type Origin struct {
+	// Type is the kind of place, in the uploader's words: "release",
+	// "note", "oci".
+	Type string `json:"type,omitempty"`
+	// URI is the place itself.
+	URI string `json:"uri,omitempty"`
+	// RetrievedAt is when it was read from there.
+	RetrievedAt *time.Time `json:"retrieved_at,omitempty"`
+}
+
+// IsZero reports whether the metadata says nothing.
+func (m *Metadata) IsZero() bool {
+	return m == nil || (m.Origin.isZero() && len(m.Annotations) == 0)
+}
+
+func (o *Origin) isZero() bool {
+	return o == nil || (o.Type == "" && o.URI == "" && o.RetrievedAt == nil)
+}
+
+// checkUploadMetadata refuses a list of metadata that does not pair with
+// the attestations: it is empty, or has one entry for each.
+func checkUploadMetadata(attestations [][]byte, metadata []*Metadata) error {
+	if len(metadata) != 0 && len(metadata) != len(attestations) {
+		return fmt.Errorf("metadata for %d attestations given with %d: give none, or one for each", len(metadata), len(attestations))
+	}
+	return nil
 }
 
 // Subject represents an attestation subject.

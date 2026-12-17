@@ -3,6 +3,8 @@ package client
 import (
 	"net/url"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	stashv1 "github.com/carabiner-dev/stash/api/carabiner/stash/v1"
 )
 
@@ -36,6 +38,8 @@ func protoToAttestation(pb *stashv1.Attestation) *Attestation {
 		att.PredicateTimestamp = &t
 	}
 
+	att.Metadata = protoToMetadata(pb.GetMetadata())
+
 	// Convert subjects
 	att.Subjects = make([]Subject, 0, len(pb.GetSubjects()))
 	for _, s := range pb.GetSubjects() {
@@ -62,6 +66,50 @@ func protoToAttestation(pb *stashv1.Attestation) *Attestation {
 	}
 
 	return att
+}
+
+// protoToMetadata converts what the store keeps beside an attestation; nil
+// when it keeps nothing.
+func protoToMetadata(pb *stashv1.Metadata) *Metadata {
+	if pb == nil {
+		return nil
+	}
+	m := &Metadata{Annotations: pb.GetAnnotations()}
+	if o := pb.GetOrigin(); o != nil {
+		m.Origin = &Origin{Type: o.GetType(), URI: o.GetUri()}
+		if o.GetRetrievedAt() != nil {
+			t := o.GetRetrievedAt().AsTime()
+			m.Origin.RetrievedAt = &t
+		}
+	}
+	if m.IsZero() {
+		return nil
+	}
+	return m
+}
+
+// metadataToProto converts the metadata of an upload, one entry for each
+// attestation; an attestation with none gets an empty one, so the list
+// stays in step.
+func metadataToProto(metadata []*Metadata) []*stashv1.Metadata {
+	if len(metadata) == 0 {
+		return nil
+	}
+	out := make([]*stashv1.Metadata, len(metadata))
+	for i, m := range metadata {
+		out[i] = &stashv1.Metadata{}
+		if m.IsZero() {
+			continue
+		}
+		out[i].Annotations = m.Annotations
+		if !m.Origin.isZero() {
+			out[i].Origin = &stashv1.Origin{Type: m.Origin.Type, Uri: m.Origin.URI}
+			if m.Origin.RetrievedAt != nil {
+				out[i].Origin.RetrievedAt = timestamppb.New(*m.Origin.RetrievedAt)
+			}
+		}
+	}
+	return out
 }
 
 // protoToPolicy converts a proto Policy to a client Policy.

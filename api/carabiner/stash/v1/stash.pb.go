@@ -28,6 +28,11 @@ type UploadAttestationsRequest struct {
 	Namespace string `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
 	// Raw attestation JSON (max 1MB each, max 100 attestations).
 	Attestations [][]byte `protobuf:"bytes,2,rep,name=attestations,proto3" json:"attestations,omitempty"`
+	// What the store is to keep beside each attestation: empty, or one per
+	// attestation in the same order, an unset or empty one for an
+	// attestation that has none. Kept only for an attestation this upload
+	// stores: one already stored keeps what it has.
+	Metadata []*Metadata `protobuf:"bytes,3,rep,name=metadata,proto3" json:"metadata,omitempty"`
 	// Organization ID (required, must be valid DNS hostname).
 	OrgId         string `protobuf:"bytes,10,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -74,6 +79,13 @@ func (x *UploadAttestationsRequest) GetNamespace() string {
 func (x *UploadAttestationsRequest) GetAttestations() [][]byte {
 	if x != nil {
 		return x.Attestations
+	}
+	return nil
+}
+
+func (x *UploadAttestationsRequest) GetMetadata() []*Metadata {
+	if x != nil {
+		return x.Metadata
 	}
 	return nil
 }
@@ -1571,10 +1583,11 @@ var File_carabiner_stash_v1_stash_proto protoreflect.FileDescriptor
 
 const file_carabiner_stash_v1_stash_proto_rawDesc = "" +
 	"\n" +
-	"\x1ecarabiner/stash/v1/stash.proto\x12\x12carabiner.stash.v1\x1a$carabiner/stash/v1/attestation.proto\x1a carabiner/stash/v1/filters.proto\x1a\"carabiner/stash/v1/namespace.proto\x1a\x1fcarabiner/stash/v1/policy.proto\x1a\"carabiner/stash/v1/publickey.proto\"t\n" +
+	"\x1ecarabiner/stash/v1/stash.proto\x12\x12carabiner.stash.v1\x1a$carabiner/stash/v1/attestation.proto\x1a carabiner/stash/v1/filters.proto\x1a\"carabiner/stash/v1/namespace.proto\x1a\x1fcarabiner/stash/v1/policy.proto\x1a\"carabiner/stash/v1/publickey.proto\"\xae\x01\n" +
 	"\x19UploadAttestationsRequest\x12\x1c\n" +
 	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\"\n" +
-	"\fattestations\x18\x02 \x03(\fR\fattestations\x12\x15\n" +
+	"\fattestations\x18\x02 \x03(\fR\fattestations\x128\n" +
+	"\bmetadata\x18\x03 \x03(\v2\x1c.carabiner.stash.v1.MetadataR\bmetadata\x12\x15\n" +
 	"\x06org_id\x18\n" +
 	" \x01(\tR\x05orgId\"]\n" +
 	"\x1aUploadAttestationsResponse\x12?\n" +
@@ -1754,86 +1767,88 @@ var file_carabiner_stash_v1_stash_proto_goTypes = []any{
 	(*HealthCheckRequest)(nil),             // 23: carabiner.stash.v1.HealthCheckRequest
 	(*HealthCheckResponse)(nil),            // 24: carabiner.stash.v1.HealthCheckResponse
 	nil,                                    // 25: carabiner.stash.v1.HealthCheckResponse.ComponentsEntry
-	(*Attestation)(nil),                    // 26: carabiner.stash.v1.Attestation
-	(*Filters)(nil),                        // 27: carabiner.stash.v1.Filters
-	(*Cursor)(nil),                         // 28: carabiner.stash.v1.Cursor
-	(*PolicyResult)(nil),                   // 29: carabiner.stash.v1.PolicyResult
-	(*Policy)(nil),                         // 30: carabiner.stash.v1.Policy
-	(*UploadPublicKeyRequest)(nil),         // 31: carabiner.stash.v1.UploadPublicKeyRequest
-	(*DeletePublicKeyRequest)(nil),         // 32: carabiner.stash.v1.DeletePublicKeyRequest
-	(*ListPublicKeysRequest)(nil),          // 33: carabiner.stash.v1.ListPublicKeysRequest
-	(*CreateNamespaceRequest)(nil),         // 34: carabiner.stash.v1.CreateNamespaceRequest
-	(*GetNamespaceRequest)(nil),            // 35: carabiner.stash.v1.GetNamespaceRequest
-	(*ListNamespacesRequest)(nil),          // 36: carabiner.stash.v1.ListNamespacesRequest
-	(*DeleteNamespaceRequest)(nil),         // 37: carabiner.stash.v1.DeleteNamespaceRequest
-	(*SetNamespaceVisibilityRequest)(nil),  // 38: carabiner.stash.v1.SetNamespaceVisibilityRequest
-	(*UploadPublicKeyResponse)(nil),        // 39: carabiner.stash.v1.UploadPublicKeyResponse
-	(*DeletePublicKeyResponse)(nil),        // 40: carabiner.stash.v1.DeletePublicKeyResponse
-	(*ListPublicKeysResponse)(nil),         // 41: carabiner.stash.v1.ListPublicKeysResponse
-	(*CreateNamespaceResponse)(nil),        // 42: carabiner.stash.v1.CreateNamespaceResponse
-	(*GetNamespaceResponse)(nil),           // 43: carabiner.stash.v1.GetNamespaceResponse
-	(*ListNamespacesResponse)(nil),         // 44: carabiner.stash.v1.ListNamespacesResponse
-	(*DeleteNamespaceResponse)(nil),        // 45: carabiner.stash.v1.DeleteNamespaceResponse
-	(*SetNamespaceVisibilityResponse)(nil), // 46: carabiner.stash.v1.SetNamespaceVisibilityResponse
+	(*Metadata)(nil),                       // 26: carabiner.stash.v1.Metadata
+	(*Attestation)(nil),                    // 27: carabiner.stash.v1.Attestation
+	(*Filters)(nil),                        // 28: carabiner.stash.v1.Filters
+	(*Cursor)(nil),                         // 29: carabiner.stash.v1.Cursor
+	(*PolicyResult)(nil),                   // 30: carabiner.stash.v1.PolicyResult
+	(*Policy)(nil),                         // 31: carabiner.stash.v1.Policy
+	(*UploadPublicKeyRequest)(nil),         // 32: carabiner.stash.v1.UploadPublicKeyRequest
+	(*DeletePublicKeyRequest)(nil),         // 33: carabiner.stash.v1.DeletePublicKeyRequest
+	(*ListPublicKeysRequest)(nil),          // 34: carabiner.stash.v1.ListPublicKeysRequest
+	(*CreateNamespaceRequest)(nil),         // 35: carabiner.stash.v1.CreateNamespaceRequest
+	(*GetNamespaceRequest)(nil),            // 36: carabiner.stash.v1.GetNamespaceRequest
+	(*ListNamespacesRequest)(nil),          // 37: carabiner.stash.v1.ListNamespacesRequest
+	(*DeleteNamespaceRequest)(nil),         // 38: carabiner.stash.v1.DeleteNamespaceRequest
+	(*SetNamespaceVisibilityRequest)(nil),  // 39: carabiner.stash.v1.SetNamespaceVisibilityRequest
+	(*UploadPublicKeyResponse)(nil),        // 40: carabiner.stash.v1.UploadPublicKeyResponse
+	(*DeletePublicKeyResponse)(nil),        // 41: carabiner.stash.v1.DeletePublicKeyResponse
+	(*ListPublicKeysResponse)(nil),         // 42: carabiner.stash.v1.ListPublicKeysResponse
+	(*CreateNamespaceResponse)(nil),        // 43: carabiner.stash.v1.CreateNamespaceResponse
+	(*GetNamespaceResponse)(nil),           // 44: carabiner.stash.v1.GetNamespaceResponse
+	(*ListNamespacesResponse)(nil),         // 45: carabiner.stash.v1.ListNamespacesResponse
+	(*DeleteNamespaceResponse)(nil),        // 46: carabiner.stash.v1.DeleteNamespaceResponse
+	(*SetNamespaceVisibilityResponse)(nil), // 47: carabiner.stash.v1.SetNamespaceVisibilityResponse
 }
 var file_carabiner_stash_v1_stash_proto_depIdxs = []int32{
-	2,  // 0: carabiner.stash.v1.UploadAttestationsResponse.results:type_name -> carabiner.stash.v1.AttestationResult
-	26, // 1: carabiner.stash.v1.GetAttestationResponse.attestation:type_name -> carabiner.stash.v1.Attestation
-	27, // 2: carabiner.stash.v1.ListAttestationsRequest.filters:type_name -> carabiner.stash.v1.Filters
-	28, // 3: carabiner.stash.v1.ListAttestationsRequest.cursor:type_name -> carabiner.stash.v1.Cursor
-	26, // 4: carabiner.stash.v1.ListAttestationsResponse.attestations:type_name -> carabiner.stash.v1.Attestation
-	28, // 5: carabiner.stash.v1.ListAttestationsResponse.next_cursor:type_name -> carabiner.stash.v1.Cursor
-	29, // 6: carabiner.stash.v1.PushPoliciesResponse.results:type_name -> carabiner.stash.v1.PolicyResult
-	29, // 7: carabiner.stash.v1.AppendPolicyResponse.result:type_name -> carabiner.stash.v1.PolicyResult
-	30, // 8: carabiner.stash.v1.GetPolicyResponse.policy:type_name -> carabiner.stash.v1.Policy
-	30, // 9: carabiner.stash.v1.ListPoliciesResponse.policies:type_name -> carabiner.stash.v1.Policy
-	30, // 10: carabiner.stash.v1.ListPolicyVersionsResponse.policies:type_name -> carabiner.stash.v1.Policy
-	25, // 11: carabiner.stash.v1.HealthCheckResponse.components:type_name -> carabiner.stash.v1.HealthCheckResponse.ComponentsEntry
-	0,  // 12: carabiner.stash.v1.StashService.UploadAttestations:input_type -> carabiner.stash.v1.UploadAttestationsRequest
-	3,  // 13: carabiner.stash.v1.StashService.GetAttestation:input_type -> carabiner.stash.v1.GetAttestationRequest
-	5,  // 14: carabiner.stash.v1.StashService.ListAttestations:input_type -> carabiner.stash.v1.ListAttestationsRequest
-	7,  // 15: carabiner.stash.v1.StashService.DeleteAttestation:input_type -> carabiner.stash.v1.DeleteAttestationRequest
-	9,  // 16: carabiner.stash.v1.StashService.UpdateAttestation:input_type -> carabiner.stash.v1.UpdateAttestationRequest
-	31, // 17: carabiner.stash.v1.StashService.UploadPublicKey:input_type -> carabiner.stash.v1.UploadPublicKeyRequest
-	32, // 18: carabiner.stash.v1.StashService.DeletePublicKey:input_type -> carabiner.stash.v1.DeletePublicKeyRequest
-	33, // 19: carabiner.stash.v1.StashService.ListPublicKeys:input_type -> carabiner.stash.v1.ListPublicKeysRequest
-	11, // 20: carabiner.stash.v1.StashService.PushPolicies:input_type -> carabiner.stash.v1.PushPoliciesRequest
-	13, // 21: carabiner.stash.v1.StashService.AppendPolicy:input_type -> carabiner.stash.v1.AppendPolicyRequest
-	15, // 22: carabiner.stash.v1.StashService.GetPolicy:input_type -> carabiner.stash.v1.GetPolicyRequest
-	17, // 23: carabiner.stash.v1.StashService.DeletePolicy:input_type -> carabiner.stash.v1.DeletePolicyRequest
-	19, // 24: carabiner.stash.v1.StashService.ListPolicies:input_type -> carabiner.stash.v1.ListPoliciesRequest
-	21, // 25: carabiner.stash.v1.StashService.ListPolicyVersions:input_type -> carabiner.stash.v1.ListPolicyVersionsRequest
-	34, // 26: carabiner.stash.v1.StashService.CreateNamespace:input_type -> carabiner.stash.v1.CreateNamespaceRequest
-	35, // 27: carabiner.stash.v1.StashService.GetNamespace:input_type -> carabiner.stash.v1.GetNamespaceRequest
-	36, // 28: carabiner.stash.v1.StashService.ListNamespaces:input_type -> carabiner.stash.v1.ListNamespacesRequest
-	37, // 29: carabiner.stash.v1.StashService.DeleteNamespace:input_type -> carabiner.stash.v1.DeleteNamespaceRequest
-	38, // 30: carabiner.stash.v1.StashService.SetNamespaceVisibility:input_type -> carabiner.stash.v1.SetNamespaceVisibilityRequest
-	23, // 31: carabiner.stash.v1.StashService.HealthCheck:input_type -> carabiner.stash.v1.HealthCheckRequest
-	1,  // 32: carabiner.stash.v1.StashService.UploadAttestations:output_type -> carabiner.stash.v1.UploadAttestationsResponse
-	4,  // 33: carabiner.stash.v1.StashService.GetAttestation:output_type -> carabiner.stash.v1.GetAttestationResponse
-	6,  // 34: carabiner.stash.v1.StashService.ListAttestations:output_type -> carabiner.stash.v1.ListAttestationsResponse
-	8,  // 35: carabiner.stash.v1.StashService.DeleteAttestation:output_type -> carabiner.stash.v1.DeleteAttestationResponse
-	10, // 36: carabiner.stash.v1.StashService.UpdateAttestation:output_type -> carabiner.stash.v1.UpdateAttestationResponse
-	39, // 37: carabiner.stash.v1.StashService.UploadPublicKey:output_type -> carabiner.stash.v1.UploadPublicKeyResponse
-	40, // 38: carabiner.stash.v1.StashService.DeletePublicKey:output_type -> carabiner.stash.v1.DeletePublicKeyResponse
-	41, // 39: carabiner.stash.v1.StashService.ListPublicKeys:output_type -> carabiner.stash.v1.ListPublicKeysResponse
-	12, // 40: carabiner.stash.v1.StashService.PushPolicies:output_type -> carabiner.stash.v1.PushPoliciesResponse
-	14, // 41: carabiner.stash.v1.StashService.AppendPolicy:output_type -> carabiner.stash.v1.AppendPolicyResponse
-	16, // 42: carabiner.stash.v1.StashService.GetPolicy:output_type -> carabiner.stash.v1.GetPolicyResponse
-	18, // 43: carabiner.stash.v1.StashService.DeletePolicy:output_type -> carabiner.stash.v1.DeletePolicyResponse
-	20, // 44: carabiner.stash.v1.StashService.ListPolicies:output_type -> carabiner.stash.v1.ListPoliciesResponse
-	22, // 45: carabiner.stash.v1.StashService.ListPolicyVersions:output_type -> carabiner.stash.v1.ListPolicyVersionsResponse
-	42, // 46: carabiner.stash.v1.StashService.CreateNamespace:output_type -> carabiner.stash.v1.CreateNamespaceResponse
-	43, // 47: carabiner.stash.v1.StashService.GetNamespace:output_type -> carabiner.stash.v1.GetNamespaceResponse
-	44, // 48: carabiner.stash.v1.StashService.ListNamespaces:output_type -> carabiner.stash.v1.ListNamespacesResponse
-	45, // 49: carabiner.stash.v1.StashService.DeleteNamespace:output_type -> carabiner.stash.v1.DeleteNamespaceResponse
-	46, // 50: carabiner.stash.v1.StashService.SetNamespaceVisibility:output_type -> carabiner.stash.v1.SetNamespaceVisibilityResponse
-	24, // 51: carabiner.stash.v1.StashService.HealthCheck:output_type -> carabiner.stash.v1.HealthCheckResponse
-	32, // [32:52] is the sub-list for method output_type
-	12, // [12:32] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	26, // 0: carabiner.stash.v1.UploadAttestationsRequest.metadata:type_name -> carabiner.stash.v1.Metadata
+	2,  // 1: carabiner.stash.v1.UploadAttestationsResponse.results:type_name -> carabiner.stash.v1.AttestationResult
+	27, // 2: carabiner.stash.v1.GetAttestationResponse.attestation:type_name -> carabiner.stash.v1.Attestation
+	28, // 3: carabiner.stash.v1.ListAttestationsRequest.filters:type_name -> carabiner.stash.v1.Filters
+	29, // 4: carabiner.stash.v1.ListAttestationsRequest.cursor:type_name -> carabiner.stash.v1.Cursor
+	27, // 5: carabiner.stash.v1.ListAttestationsResponse.attestations:type_name -> carabiner.stash.v1.Attestation
+	29, // 6: carabiner.stash.v1.ListAttestationsResponse.next_cursor:type_name -> carabiner.stash.v1.Cursor
+	30, // 7: carabiner.stash.v1.PushPoliciesResponse.results:type_name -> carabiner.stash.v1.PolicyResult
+	30, // 8: carabiner.stash.v1.AppendPolicyResponse.result:type_name -> carabiner.stash.v1.PolicyResult
+	31, // 9: carabiner.stash.v1.GetPolicyResponse.policy:type_name -> carabiner.stash.v1.Policy
+	31, // 10: carabiner.stash.v1.ListPoliciesResponse.policies:type_name -> carabiner.stash.v1.Policy
+	31, // 11: carabiner.stash.v1.ListPolicyVersionsResponse.policies:type_name -> carabiner.stash.v1.Policy
+	25, // 12: carabiner.stash.v1.HealthCheckResponse.components:type_name -> carabiner.stash.v1.HealthCheckResponse.ComponentsEntry
+	0,  // 13: carabiner.stash.v1.StashService.UploadAttestations:input_type -> carabiner.stash.v1.UploadAttestationsRequest
+	3,  // 14: carabiner.stash.v1.StashService.GetAttestation:input_type -> carabiner.stash.v1.GetAttestationRequest
+	5,  // 15: carabiner.stash.v1.StashService.ListAttestations:input_type -> carabiner.stash.v1.ListAttestationsRequest
+	7,  // 16: carabiner.stash.v1.StashService.DeleteAttestation:input_type -> carabiner.stash.v1.DeleteAttestationRequest
+	9,  // 17: carabiner.stash.v1.StashService.UpdateAttestation:input_type -> carabiner.stash.v1.UpdateAttestationRequest
+	32, // 18: carabiner.stash.v1.StashService.UploadPublicKey:input_type -> carabiner.stash.v1.UploadPublicKeyRequest
+	33, // 19: carabiner.stash.v1.StashService.DeletePublicKey:input_type -> carabiner.stash.v1.DeletePublicKeyRequest
+	34, // 20: carabiner.stash.v1.StashService.ListPublicKeys:input_type -> carabiner.stash.v1.ListPublicKeysRequest
+	11, // 21: carabiner.stash.v1.StashService.PushPolicies:input_type -> carabiner.stash.v1.PushPoliciesRequest
+	13, // 22: carabiner.stash.v1.StashService.AppendPolicy:input_type -> carabiner.stash.v1.AppendPolicyRequest
+	15, // 23: carabiner.stash.v1.StashService.GetPolicy:input_type -> carabiner.stash.v1.GetPolicyRequest
+	17, // 24: carabiner.stash.v1.StashService.DeletePolicy:input_type -> carabiner.stash.v1.DeletePolicyRequest
+	19, // 25: carabiner.stash.v1.StashService.ListPolicies:input_type -> carabiner.stash.v1.ListPoliciesRequest
+	21, // 26: carabiner.stash.v1.StashService.ListPolicyVersions:input_type -> carabiner.stash.v1.ListPolicyVersionsRequest
+	35, // 27: carabiner.stash.v1.StashService.CreateNamespace:input_type -> carabiner.stash.v1.CreateNamespaceRequest
+	36, // 28: carabiner.stash.v1.StashService.GetNamespace:input_type -> carabiner.stash.v1.GetNamespaceRequest
+	37, // 29: carabiner.stash.v1.StashService.ListNamespaces:input_type -> carabiner.stash.v1.ListNamespacesRequest
+	38, // 30: carabiner.stash.v1.StashService.DeleteNamespace:input_type -> carabiner.stash.v1.DeleteNamespaceRequest
+	39, // 31: carabiner.stash.v1.StashService.SetNamespaceVisibility:input_type -> carabiner.stash.v1.SetNamespaceVisibilityRequest
+	23, // 32: carabiner.stash.v1.StashService.HealthCheck:input_type -> carabiner.stash.v1.HealthCheckRequest
+	1,  // 33: carabiner.stash.v1.StashService.UploadAttestations:output_type -> carabiner.stash.v1.UploadAttestationsResponse
+	4,  // 34: carabiner.stash.v1.StashService.GetAttestation:output_type -> carabiner.stash.v1.GetAttestationResponse
+	6,  // 35: carabiner.stash.v1.StashService.ListAttestations:output_type -> carabiner.stash.v1.ListAttestationsResponse
+	8,  // 36: carabiner.stash.v1.StashService.DeleteAttestation:output_type -> carabiner.stash.v1.DeleteAttestationResponse
+	10, // 37: carabiner.stash.v1.StashService.UpdateAttestation:output_type -> carabiner.stash.v1.UpdateAttestationResponse
+	40, // 38: carabiner.stash.v1.StashService.UploadPublicKey:output_type -> carabiner.stash.v1.UploadPublicKeyResponse
+	41, // 39: carabiner.stash.v1.StashService.DeletePublicKey:output_type -> carabiner.stash.v1.DeletePublicKeyResponse
+	42, // 40: carabiner.stash.v1.StashService.ListPublicKeys:output_type -> carabiner.stash.v1.ListPublicKeysResponse
+	12, // 41: carabiner.stash.v1.StashService.PushPolicies:output_type -> carabiner.stash.v1.PushPoliciesResponse
+	14, // 42: carabiner.stash.v1.StashService.AppendPolicy:output_type -> carabiner.stash.v1.AppendPolicyResponse
+	16, // 43: carabiner.stash.v1.StashService.GetPolicy:output_type -> carabiner.stash.v1.GetPolicyResponse
+	18, // 44: carabiner.stash.v1.StashService.DeletePolicy:output_type -> carabiner.stash.v1.DeletePolicyResponse
+	20, // 45: carabiner.stash.v1.StashService.ListPolicies:output_type -> carabiner.stash.v1.ListPoliciesResponse
+	22, // 46: carabiner.stash.v1.StashService.ListPolicyVersions:output_type -> carabiner.stash.v1.ListPolicyVersionsResponse
+	43, // 47: carabiner.stash.v1.StashService.CreateNamespace:output_type -> carabiner.stash.v1.CreateNamespaceResponse
+	44, // 48: carabiner.stash.v1.StashService.GetNamespace:output_type -> carabiner.stash.v1.GetNamespaceResponse
+	45, // 49: carabiner.stash.v1.StashService.ListNamespaces:output_type -> carabiner.stash.v1.ListNamespacesResponse
+	46, // 50: carabiner.stash.v1.StashService.DeleteNamespace:output_type -> carabiner.stash.v1.DeleteNamespaceResponse
+	47, // 51: carabiner.stash.v1.StashService.SetNamespaceVisibility:output_type -> carabiner.stash.v1.SetNamespaceVisibilityResponse
+	24, // 52: carabiner.stash.v1.StashService.HealthCheck:output_type -> carabiner.stash.v1.HealthCheckResponse
+	33, // [33:53] is the sub-list for method output_type
+	13, // [13:33] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_carabiner_stash_v1_stash_proto_init() }

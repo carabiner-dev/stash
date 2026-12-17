@@ -14,6 +14,13 @@ type StashClient interface {
 	// orgID must be specified - convenience endpoints have been removed.
 	UploadAttestations(ctx context.Context, orgID, namespace string, attestations [][]byte) ([]*UploadResult, error)
 
+	// UploadAttestationsWithMetadata uploads attestations with what the
+	// store is to keep beside each: metadata is empty, or has one entry
+	// for each attestation in the same order, nil for one that has none.
+	// It is kept only for an attestation the upload stores: one already
+	// stored keeps what it has.
+	UploadAttestationsWithMetadata(ctx context.Context, orgID, namespace string, attestations [][]byte, metadata []*Metadata) ([]*UploadResult, error)
+
 	// GetAttestation retrieves an attestation by ID.
 	// orgID must be specified - convenience endpoints have been removed.
 	GetAttestation(ctx context.Context, orgID, namespace, id string) (*Attestation, []byte, []byte, error)

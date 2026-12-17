@@ -92,6 +92,12 @@ message UploadAttestationsRequest {
   // Raw attestation JSON (max 1MB each, max 100 attestations).
   repeated bytes attestations = 2;
 
+  // What the store is to keep beside each attestation: empty, or one per
+  // attestation in the same order, an unset or empty one for an
+  // attestation that has none. Kept only for an attestation this upload
+  // stores: one already stored keeps what it has.
+  repeated Metadata metadata = 3;
+
   // Organization ID (required, must be valid DNS hostname).
   string org_id = 10;
 }

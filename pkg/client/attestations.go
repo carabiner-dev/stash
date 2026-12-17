@@ -10,9 +10,14 @@ import (
 // UploadAttestations uploads one or more attestations to the server.
 // Returns a list of upload results, one for each attestation.
 // orgID must be specified - convenience endpoints have been removed.
-//
-//nolint:dupl // parallel REST upload flow, mirrored by PushPolicies
 func (c *Client) UploadAttestations(ctx context.Context, orgID, namespace string, attestations [][]byte) ([]*UploadResult, error) {
+	return c.UploadAttestationsWithMetadata(ctx, orgID, namespace, attestations, nil)
+}
+
+// UploadAttestationsWithMetadata uploads attestations with what the store
+// is to keep beside each: metadata is empty, or has one entry for each
+// attestation in the same order, nil for one that has none.
+func (c *Client) UploadAttestationsWithMetadata(ctx context.Context, orgID, namespace string, attestations [][]byte, metadata []*Metadata) ([]*UploadResult, error) {
 	if len(attestations) == 0 {
 		return nil, fmt.Errorf("no attestations provided")
 	}
@@ -22,6 +27,9 @@ func (c *Client) UploadAttestations(ctx context.Context, orgID, namespace string
 	if orgID == "" {
 		return nil, fmt.Errorf("orgID is required")
 	}
+	if err := checkUploadMetadata(attestations, metadata); err != nil {
+		return nil, err
+	}
 
 	// Convert [][]byte to []json.RawMessage for proper JSON marshaling
 	rawAttestations := make([]json.RawMessage, len(attestations))
@@ -29,10 +37,24 @@ func (c *Client) UploadAttestations(ctx context.Context, orgID, namespace string
 		rawAttestations[i] = json.RawMessage(att)
 	}
 
+	// One entry for each attestation, an empty object for one with none.
+	var entries []*Metadata
+	if len(metadata) != 0 {
+		entries = make([]*Metadata, len(metadata))
+		for i, m := range metadata {
+			entries[i] = &Metadata{}
+			if !m.IsZero() {
+				entries[i] = m
+			}
+		}
+	}
+
 	req := struct {
 		Attestations []json.RawMessage `json:"attestations"`
+		Metadata     []*Metadata       `json:"metadata,omitempty"`
 	}{
 		Attestations: rawAttestations,
+		Metadata:     entries,
 	}
 
 	var resp struct {
