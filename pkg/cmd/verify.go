@@ -16,6 +16,9 @@ var _ command.OptionsSet = (*VerifyOptions)(nil)
 // VerifyOptions holds the options for the verify command.
 type VerifyOptions struct {
 	ClientOptions
+	// Namespace is the namespace the attestation is stored in; empty is
+	// the default namespace.
+	Namespace string
 }
 
 var defaultVerifyOptions = VerifyOptions{
@@ -34,6 +37,7 @@ func (o *VerifyOptions) Config() *command.OptionsSetConfig {
 
 func (o *VerifyOptions) AddFlags(cmd *cobra.Command) {
 	o.ClientOptions.AddFlags(cmd)
+	cmd.Flags().StringVarP(&o.Namespace, "namespace", "n", "", "Namespace the attestation is in (default: empty)")
 }
 
 // AddVerify adds the verify command to the parent.
@@ -67,7 +71,7 @@ Examples:
 			}
 
 			// Get client
-			c, cleanup, err := opts.NewClient(cmd.Context(), orgID, "")
+			c, cleanup, err := opts.NewClient(cmd.Context(), orgID, opts.Namespace)
 			if err != nil {
 				return fmt.Errorf("creating client: %w", err)
 			}
@@ -75,7 +79,7 @@ Examples:
 
 			// Get attestation
 			fmt.Printf("Retrieving attestation %s...\n", id)
-			attestation, _, _, err := c.GetAttestation(cmd.Context(), orgID, "", id)
+			attestation, _, _, err := c.GetAttestation(cmd.Context(), orgID, opts.Namespace, id)
 			if err != nil {
 				return fmt.Errorf("retrieving attestation: %w", err)
 			}

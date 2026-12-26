@@ -16,6 +16,9 @@ var _ command.OptionsSet = (*UpdateOptions)(nil)
 // UpdateOptions holds the options for the update command.
 type UpdateOptions struct {
 	ClientOptions
+	// Namespace is the namespace the attestation is stored in; empty is
+	// the default namespace.
+	Namespace string
 }
 
 var defaultUpdateOptions = UpdateOptions{
@@ -34,6 +37,7 @@ func (o *UpdateOptions) Config() *command.OptionsSetConfig {
 
 func (o *UpdateOptions) AddFlags(cmd *cobra.Command) {
 	o.ClientOptions.AddFlags(cmd)
+	cmd.Flags().StringVarP(&o.Namespace, "namespace", "n", "", "Namespace the attestation is in (default: empty)")
 }
 
 // AddUpdate adds the update command to the parent.
@@ -63,7 +67,7 @@ Examples:
 			}
 
 			// Get client
-			c, cleanup, err := opts.NewClient(cmd.Context(), orgID, "")
+			c, cleanup, err := opts.NewClient(cmd.Context(), orgID, opts.Namespace)
 			if err != nil {
 				return fmt.Errorf("creating client: %w", err)
 			}
@@ -71,7 +75,7 @@ Examples:
 
 			// Attempt update (will return NOT_IMPLEMENTED)
 			updates := map[string]interface{}{}
-			if err := c.UpdateAttestation(cmd.Context(), orgID, "", id, updates); err != nil {
+			if err := c.UpdateAttestation(cmd.Context(), orgID, opts.Namespace, id, updates); err != nil {
 				return fmt.Errorf("updating attestation: %w", err)
 			}
 

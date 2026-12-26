@@ -16,6 +16,9 @@ var _ command.OptionsSet = (*DeleteOptions)(nil)
 // DeleteOptions holds the options for the delete command.
 type DeleteOptions struct {
 	ClientOptions
+	// Namespace is the namespace the attestation is stored in; empty is
+	// the default namespace.
+	Namespace string
 }
 
 var defaultDeleteOptions = DeleteOptions{
@@ -34,6 +37,7 @@ func (o *DeleteOptions) Config() *command.OptionsSetConfig {
 
 func (o *DeleteOptions) AddFlags(cmd *cobra.Command) {
 	o.ClientOptions.AddFlags(cmd)
+	cmd.Flags().StringVarP(&o.Namespace, "namespace", "n", "", "Namespace the attestation is in (default: empty)")
 }
 
 // AddDelete adds the delete command to the parent.
@@ -66,7 +70,7 @@ Examples:
 			}
 
 			// Get client
-			c, cleanup, err := opts.NewClient(cmd.Context(), orgID, "")
+			c, cleanup, err := opts.NewClient(cmd.Context(), orgID, opts.Namespace)
 			if err != nil {
 				return fmt.Errorf("creating client: %w", err)
 			}
@@ -74,7 +78,7 @@ Examples:
 
 			// Delete attestation
 			fmt.Printf("Deleting attestation %s...\n", id)
-			if err := c.DeleteAttestation(cmd.Context(), orgID, "", id); err != nil {
+			if err := c.DeleteAttestation(cmd.Context(), orgID, opts.Namespace, id); err != nil {
 				return fmt.Errorf("deleting attestation: %w", err)
 			}
 

@@ -3,7 +3,11 @@ package client
 import (
 	"net/url"
 
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	stashv1 "github.com/carabiner-dev/stash/api/carabiner/stash/v1"
 )
@@ -43,11 +47,10 @@ func protoToAttestation(pb *stashv1.Attestation) *Attestation {
 	// Convert subjects
 	att.Subjects = make([]Subject, 0, len(pb.GetSubjects()))
 	for _, s := range pb.GetSubjects() {
-		// Convert annotations from Any to string (simplified)
 		annotations := make(map[string]string)
 		for k, v := range s.GetAnnotations() {
 			if v != nil {
-				annotations[k] = string(v.GetValue())
+				annotations[k] = annotationString(v)
 			}
 		}
 
@@ -203,4 +206,29 @@ func protoToNamespace(pb *stashv1.Namespace) *Namespace {
 		ns.UpdatedAt = ts.AsTime()
 	}
 	return ns
+}
+
+// annotationString is an annotation's value as text. The server wraps a
+// string in a StringValue, and that is what it is unwrapped from: the
+// bytes of the Any are the wrapper's encoding, not the string. A value of
+// another kind reads as its JSON, and one that cannot be read as the
+// bytes it came in.
+func annotationString(v *anypb.Any) string {
+	msg, err := v.UnmarshalNew()
+	if err != nil {
+		return string(v.GetValue())
+	}
+	switch m := msg.(type) {
+	case *wrapperspb.StringValue:
+		return m.GetValue()
+	case *structpb.Value:
+		if s, ok := m.GetKind().(*structpb.Value_StringValue); ok {
+			return s.StringValue
+		}
+	}
+	data, err := protojson.Marshal(msg)
+	if err != nil {
+		return string(v.GetValue())
+	}
+	return string(data)
 }

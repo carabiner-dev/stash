@@ -18,6 +18,9 @@ var _ command.OptionsSet = (*GetOptions)(nil)
 // GetOptions holds the options for the get command.
 type GetOptions struct {
 	ClientOptions
+	// Namespace is the namespace the attestation is stored in; empty is
+	// the default namespace.
+	Namespace string
 	Raw       bool
 	Predicate bool
 }
@@ -40,6 +43,7 @@ func (o *GetOptions) Config() *command.OptionsSetConfig {
 
 func (o *GetOptions) AddFlags(cmd *cobra.Command) {
 	o.ClientOptions.AddFlags(cmd)
+	cmd.Flags().StringVarP(&o.Namespace, "namespace", "n", "", "Namespace the attestation is in (default: empty)")
 	cmd.Flags().BoolVar(&o.Raw, "raw", false, "Return only raw attestation JSON")
 	cmd.Flags().BoolVar(&o.Predicate, "predicate", false, "Return only predicate JSON")
 }
@@ -70,7 +74,10 @@ Examples:
   stash get sha256:a1b2c3...
 
   # Get by predicate hash
-  stash get predicate:sha256:d4e5f6...`,
+  stash get predicate:sha256:d4e5f6...
+
+  # Get one stored in a namespace
+  stash get abc123 --namespace project:widgets`,
 		Args: cobra.ExactArgs(1),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return opts.Validate()
@@ -85,7 +92,7 @@ Examples:
 			}
 
 			// Get client
-			c, cleanup, err := opts.NewClient(cmd.Context(), orgID, "")
+			c, cleanup, err := opts.NewClient(cmd.Context(), orgID, opts.Namespace)
 			if err != nil {
 				return fmt.Errorf("creating client: %w", err)
 			}
@@ -93,7 +100,7 @@ Examples:
 
 			// Handle --raw flag
 			if opts.Raw {
-				data, err := c.GetAttestationRaw(cmd.Context(), orgID, "", id)
+				data, err := c.GetAttestationRaw(cmd.Context(), orgID, opts.Namespace, id)
 				if err != nil {
 					return fmt.Errorf("getting attestation: %w", err)
 				}
@@ -103,7 +110,7 @@ Examples:
 
 			// Handle --predicate flag
 			if opts.Predicate {
-				data, err := c.GetAttestationPredicate(cmd.Context(), orgID, "", id)
+				data, err := c.GetAttestationPredicate(cmd.Context(), orgID, opts.Namespace, id)
 				if err != nil {
 					return fmt.Errorf("getting predicate: %w", err)
 				}
@@ -112,7 +119,7 @@ Examples:
 			}
 
 			// Get full attestation
-			attestation, raw, predicate, err := c.GetAttestation(cmd.Context(), orgID, "", id)
+			attestation, raw, predicate, err := c.GetAttestation(cmd.Context(), orgID, opts.Namespace, id)
 			if err != nil {
 				return fmt.Errorf("getting attestation: %w", err)
 			}

@@ -278,6 +278,7 @@ func (c *GRPCClient) GetAttestationPredicate(ctx context.Context, orgID, namespa
 	}
 
 	resp, err := c.client.GetAttestation(authCtx, &stashv1.GetAttestationRequest{
+		OrgId:         orgID,
 		Namespace:     namespace,
 		Identifier:    &stashv1.GetAttestationRequest_AttestationId{AttestationId: id},
 		PredicateOnly: true,
@@ -296,6 +297,7 @@ func (c *GRPCClient) GetAttestationByHash(ctx context.Context, orgID, namespace,
 	}
 
 	resp, err := c.client.GetAttestation(authCtx, &stashv1.GetAttestationRequest{
+		OrgId:      orgID,
 		Namespace:  namespace,
 		Identifier: &stashv1.GetAttestationRequest_ContentHash{ContentHash: hash},
 	})
@@ -314,6 +316,7 @@ func (c *GRPCClient) GetAttestationByPredicateHash(ctx context.Context, orgID, n
 	}
 
 	resp, err := c.client.GetAttestation(authCtx, &stashv1.GetAttestationRequest{
+		OrgId:      orgID,
 		Namespace:  namespace,
 		Identifier: &stashv1.GetAttestationRequest_PredicateHash{PredicateHash: hash},
 	})
