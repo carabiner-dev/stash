@@ -89,7 +89,7 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, resul
 		bodyReader = bytes.NewReader(data)
 	}
 
-	reqURL, err := url.JoinPath(c.config.BaseURL, path)
+	reqURL, err := c.requestURL(path)
 	if err != nil {
 		return fmt.Errorf("building request URL: %w", err)
 	}
@@ -143,9 +143,24 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, resul
 	return nil
 }
 
+// requestURL joins an API path to the server's base URL.
+//
+// Paths are built from what the caller names (an organization, a
+// namespace, an id), and joining cleans the result: a name of ".." would
+// walk out of its place and address another resource. A path with a dot
+// segment is refused, so the request made is the one that was written.
+func (c *Client) requestURL(path string) (string, error) {
+	for segment := range strings.SplitSeq(path, "/") {
+		if segment == "." || segment == ".." {
+			return "", fmt.Errorf("request path %q has a %q segment", path, segment)
+		}
+	}
+	return url.JoinPath(c.config.BaseURL, path) //nolint:gosec // G125: dot segments are refused above
+}
+
 // doRequestRaw performs an HTTP request and returns the raw response body.
 func (c *Client) doRequestRaw(ctx context.Context, method, path string, query url.Values) ([]byte, error) {
-	reqURL, err := url.JoinPath(c.config.BaseURL, path)
+	reqURL, err := c.requestURL(path)
 	if err != nil {
 		return nil, fmt.Errorf("building request URL: %w", err)
 	}

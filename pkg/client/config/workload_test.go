@@ -5,7 +5,7 @@ package config
 
 import (
 	"context"
-	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -50,10 +50,10 @@ func TestWorkloadExchange(t *testing.T) {
 		requests++
 		form = r.PostForm
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck,gosec // a test server's made-up token
-			"access_token": "the.stash.token", "issued_token_type": "urn:ietf:params:oauth:token-type:access_token",
-			"token_type": "Bearer", "expires_in": 3600,
-		})
+		// A made-up token, written as it goes on the wire.
+		if _, err := io.WriteString(w, `{"access_token":"the.stash.token","issued_token_type":"urn:ietf:params:oauth:token-type:access_token","token_type":"Bearer","expires_in":3600}`); err != nil {
+			t.Errorf("writing the token response: %v", err)
+		}
 	}))
 	defer srv.Close()
 
