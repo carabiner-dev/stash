@@ -12,6 +12,12 @@ updates:
       gomod:
         update-types:
           - "patch"
+    ignore:
+      # sigstore v1.11 requires Go 1.27, and this module's go directive
+      # with it: everything that imports the client would have to follow.
+      # It stays on v1.10 while the client supports Go 1.26.
+      - dependency-name: "github.com/sigstore/sigstore"
+        versions: [">= 1.11.0"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
