@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/carabiner-dev/command"
@@ -26,36 +25,16 @@ var _ command.OptionsSet = (*ListOptions)(nil)
 // ListOptions holds the options for the list command.
 type ListOptions struct {
 	ClientOptions
-	Namespace        string
-	PredicateType    string
-	SubjectName      string
-	SubjectURI       string
-	SubjectNameRegex string
-	SubjectURIRegex  string
-	SubjectDigest    []string // Raw digest strings in format "algo:value"
-	// SubjectAnnotation are annotations of a subject, "key=value".
-	SubjectAnnotation []string
-	SignerIdentity    string
-	SignedOnly        bool
-	ValidatedOnly     bool
-	Limit             int
-	Cursor            string
-	JSON              bool
+	FilterOptions
+	Namespace string
+	Limit     int
+	Cursor    string
+	JSON      bool
 }
 
 var defaultListOptions = ListOptions{
-	ClientOptions:    DefaultClientOptions,
-	Namespace:        "",
-	PredicateType:    "",
-	SubjectName:      "",
-	SubjectURI:       "",
-	SubjectNameRegex: "",
-	SubjectURIRegex:  "",
-	SubjectDigest:    nil,
-	SignerIdentity:   "",
-	Limit:            50,
-	Cursor:           "",
-	JSON:             false,
+	ClientOptions: DefaultClientOptions,
+	Limit:         50,
 }
 
 func (lo *ListOptions) Validate() error {
@@ -70,17 +49,8 @@ func (lo *ListOptions) Config() *command.OptionsSetConfig {
 
 func (lo *ListOptions) AddFlags(cmd *cobra.Command) {
 	lo.ClientOptions.AddFlags(cmd)
+	lo.FilterOptions.AddFlags(cmd)
 	cmd.Flags().StringVarP(&lo.Namespace, "namespace", "n", "", "Namespace to list from (default: empty)")
-	cmd.Flags().StringVar(&lo.PredicateType, "predicate-type", "", "Filter by predicate type")
-	cmd.Flags().StringVar(&lo.SubjectName, "subject.name", "", "Filter by exact subject name")
-	cmd.Flags().StringVar(&lo.SubjectURI, "subject.uri", "", "Filter by exact subject URI")
-	cmd.Flags().StringVar(&lo.SubjectNameRegex, "subject-regex.name", "", "Filter by subject name regex (max 256 chars)")
-	cmd.Flags().StringVar(&lo.SubjectURIRegex, "subject-regex.uri", "", "Filter by subject URI regex (max 256 chars)")
-	cmd.Flags().StringSliceVar(&lo.SubjectDigest, "subject.digest", nil, "Filter by subject digest (algo:value, can be repeated)")
-	cmd.Flags().StringArrayVar(&lo.SubjectAnnotation, "subject.annotation", nil, "Filter by an annotation of a subject (key=value, can be repeated)")
-	cmd.Flags().StringVar(&lo.SignerIdentity, "signer", "", "Filter by signer identity")
-	cmd.Flags().BoolVar(&lo.SignedOnly, "signed", false, "Show only signed attestations")
-	cmd.Flags().BoolVar(&lo.ValidatedOnly, "validated", false, "Show only validated attestations")
 	cmd.Flags().IntVar(&lo.Limit, "limit", 50, "Maximum number of results (max 1000)")
 	cmd.Flags().StringVar(&lo.Cursor, "cursor", "", "Pagination cursor token")
 	cmd.Flags().BoolVar(&lo.JSON, "json", false, "Output as JSON")
@@ -141,44 +111,9 @@ Examples:
 			}
 			defer cleanup()
 
-			// Parse subject digests from "algo:value" format
-			var subjectDigest map[string]string
-			if len(opts.SubjectDigest) > 0 {
-				subjectDigest = make(map[string]string)
-				for _, digest := range opts.SubjectDigest {
-					parts := strings.SplitN(digest, ":", 2)
-					if len(parts) != 2 {
-						return fmt.Errorf("invalid digest format %q: expected algo:value", digest)
-					}
-					subjectDigest[parts[0]] = parts[1]
-				}
-			}
-
-			// Parse subject annotations from "key=value" format
-			var subjectAnnotations map[string]string
-			for _, annotation := range opts.SubjectAnnotation {
-				key, value, found := strings.Cut(annotation, "=")
-				if !found || key == "" {
-					return fmt.Errorf("invalid annotation format %q: expected key=value", annotation)
-				}
-				if subjectAnnotations == nil {
-					subjectAnnotations = make(map[string]string)
-				}
-				subjectAnnotations[key] = value
-			}
-
-			// Build filters
-			filters := &client.Filters{
-				SubjectAnnotations: subjectAnnotations,
-				PredicateType:      opts.PredicateType,
-				SubjectName:        opts.SubjectName,
-				SubjectURI:         opts.SubjectURI,
-				SubjectNameRegex:   opts.SubjectNameRegex,
-				SubjectURIRegex:    opts.SubjectURIRegex,
-				SubjectDigest:      subjectDigest,
-				SignerIdentity:     opts.SignerIdentity,
-				SignedOnly:         opts.SignedOnly,
-				ValidatedOnly:      opts.ValidatedOnly,
+			filters, err := opts.Filters()
+			if err != nil {
+				return err
 			}
 
 			cursor := &client.Cursor{

@@ -18,11 +18,24 @@ var _ command.OptionsSet = (*GetOptions)(nil)
 // GetOptions holds the options for the get command.
 type GetOptions struct {
 	ClientOptions
+	// FilterOptions select the attestations to write when none is named.
+	FilterOptions
 	// Namespace is the namespace the attestation is stored in; empty is
 	// the default namespace.
 	Namespace string
-	Raw       bool
+	// Raw writes the one attestation named byte for byte as it is stored,
+	// in place of a line of JSON.
+	Raw bool
+	// Predicate writes each attestation's predicate in place of the
+	// attestation.
 	Predicate bool
+	// Info writes what the store knows of the one attestation named,
+	// followed by the attestation and its predicate, to be read by a
+	// person.
+	Info bool
+	// Limit is the most attestations written for a filter; zero is all of
+	// them.
+	Limit int
 }
 
 var defaultGetOptions = GetOptions{
@@ -43,32 +56,48 @@ func (o *GetOptions) Config() *command.OptionsSetConfig {
 
 func (o *GetOptions) AddFlags(cmd *cobra.Command) {
 	o.ClientOptions.AddFlags(cmd)
+	o.FilterOptions.AddFlags(cmd)
+	cmd.Flags().IntVar(&o.Limit, "limit", 0, "Most attestations to write for a filter (default: all that match)")
 	cmd.Flags().StringVarP(&o.Namespace, "namespace", "n", "", "Namespace the attestation is in (default: empty)")
-	cmd.Flags().BoolVar(&o.Raw, "raw", false, "Return only raw attestation JSON")
-	cmd.Flags().BoolVar(&o.Predicate, "predicate", false, "Return only predicate JSON")
+	cmd.Flags().BoolVar(&o.Raw, "raw", false, "Write the attestation byte for byte as it is stored (one attestation)")
+	cmd.Flags().BoolVar(&o.Predicate, "predicate", false, "Write the predicates in place of the attestations")
+	cmd.Flags().BoolVar(&o.Info, "info", false, "Write what the store knows of the attestation, then it and its predicate (one attestation)")
 }
 
 // AddGet adds the get command to the parent.
 func AddGet(parent *cobra.Command) {
 	opts := defaultGetOptions
 	cmd := &cobra.Command{
-		Use:   "get <attestation-id|hash>",
-		Short: "Get an attestation from Stash",
-		Long: `Get an attestation by ID or hash from the Stash server.
+		Use:   "get [attestation-id|hash]...",
+		Short: "Get attestations from Stash",
+		Long: `Get attestations from the Stash server: those named by ID or hash, or
+every one the filters of "stash list" match.
 
-By default, returns both the attestation metadata, raw JSON, and predicate JSON.
-Use --raw to get only the raw attestation JSON.
-Use --predicate to get only the predicate JSON.
+Attestations are written as JSON Lines: each one on a line of its own, in
+the order they are named or were stored, whether there is one or many. An
+attestation is written as it is stored but for the white space between its
+values; what is signed is inside it and is not touched. The output can be
+kept as a file, pushed again with "stash push" and read by anything that
+takes attestations in JSON Lines. Only attestations are written to the
+output: how many there were goes to the error stream.
+
+Use --predicate to write the predicates in place of the attestations.
+Use --raw to write one attestation byte for byte as it is stored.
+Use --info to read what the store knows of one attestation, followed by
+the attestation and its predicate.
 
 Examples:
-  # Get attestation with metadata
+  # Get an attestation
   stash get abc123
 
-  # Get only raw attestation
-  stash get abc123 --raw
+  # Get several into one file
+  stash get abc123 def456 > attestations.jsonl
 
-  # Get only predicate
-  stash get abc123 --predicate
+  # Get everything about a commit into one file
+  stash get --subject.digest sha1:a1b2c3... > commit.jsonl
+
+  # Get the SBOMs of an image
+  stash get --subject.digest sha256:a1b2c3... --predicate-type https://spdx.dev/Document/v3 --predicate
 
   # Get by content hash
   stash get sha256:a1b2c3...
@@ -77,14 +106,29 @@ Examples:
   stash get predicate:sha256:d4e5f6...
 
   # Get one stored in a namespace
-  stash get abc123 --namespace project:widgets`,
-		Args: cobra.ExactArgs(1),
+  stash get abc123 --namespace project:widgets
+
+  # Get one byte for byte as it is stored
+  stash get abc123 --raw
+
+  # Read about one
+  stash get abc123 --info`,
 		PreRunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 && !opts.Any() {
+				return errors.New("name an attestation or give a filter")
+			}
+			if len(args) > 0 && opts.Any() {
+				return errors.New("name the attestations or give filters, not both")
+			}
+			if (opts.Raw || opts.Info) && len(args) != 1 {
+				return errors.New("--raw and --info are of one attestation: name one")
+			}
+			if (opts.Raw && opts.Predicate) || (opts.Raw && opts.Info) || (opts.Info && opts.Predicate) {
+				return errors.New("--raw, --predicate and --info cannot be used together")
+			}
 			return opts.Validate()
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			id := args[0]
-
 			// Get organization ID
 			orgID, err := opts.GetOrg()
 			if err != nil {
@@ -98,23 +142,37 @@ Examples:
 			}
 			defer cleanup()
 
+			// JSON Lines, unless one attestation is asked for as it is
+			// stored or to be read about.
+			if !opts.Raw && !opts.Info {
+				filters, err := opts.Filters()
+				if err != nil {
+					return err
+				}
+				written, err := writeJSONL(cmd.Context(), cmd.OutOrStdout(), c, &jsonlRequest{
+					OrgID:     orgID,
+					Namespace: opts.Namespace,
+					IDs:       args,
+					Filters:   filters,
+					Limit:     opts.Limit,
+					Predicate: opts.Predicate,
+				})
+				fmt.Fprintf(cmd.ErrOrStderr(), "%d attestation(s) written\n", written) //nolint:errcheck // a note
+				return err
+			}
+
+			id := args[0]
+
 			// Handle --raw flag
 			if opts.Raw {
 				data, err := c.GetAttestationRaw(cmd.Context(), orgID, opts.Namespace, id)
 				if err != nil {
 					return fmt.Errorf("getting attestation: %w", err)
 				}
-				fmt.Println(string(data))
-				return nil
-			}
-
-			// Handle --predicate flag
-			if opts.Predicate {
-				data, err := c.GetAttestationPredicate(cmd.Context(), orgID, opts.Namespace, id)
-				if err != nil {
-					return fmt.Errorf("getting predicate: %w", err)
+				// The bytes as they are stored, with nothing added.
+				if _, err := cmd.OutOrStdout().Write(data); err != nil {
+					return fmt.Errorf("writing attestation: %w", err)
 				}
-				fmt.Println(string(data))
 				return nil
 			}
 
