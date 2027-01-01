@@ -32,6 +32,13 @@ message Filters {
   // matched. It narrows the other subject filters: the same subject has to
   // match them all.
   map<string, string> subject_annotations = 12;
+
+  // exact_digest_algorithm matches each digest of subject_digest under the
+  // algorithm it names and no other. Unset, the id of a git object and the
+  // plain hash it is are the same digest: sha1:abc also matches a subject
+  // stated as gitCommit:abc, gitTree:abc, gitBlob:abc or gitTag:abc, and
+  // each of those matches sha1:abc (sha256 for an id of that length).
+  bool exact_digest_algorithm = 13;
 }
 
 // Cursor for pagination.

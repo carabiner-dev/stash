@@ -21,6 +21,8 @@ type FilterOptions struct {
 	SubjectNameRegex string
 	SubjectURIRegex  string
 	SubjectDigest    []string // Raw digest strings in format "algo:value"
+	// ExactDigestAlgorithm matches a digest under the algorithm given alone.
+	ExactDigestAlgorithm bool
 	// SubjectAnnotation are annotations of a subject, "key=value".
 	SubjectAnnotation []string
 	SignerIdentity    string
@@ -36,6 +38,7 @@ func (fo *FilterOptions) AddFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&fo.SubjectNameRegex, "subject-regex.name", "", "Filter by subject name regex (max 256 chars)")
 	cmd.Flags().StringVar(&fo.SubjectURIRegex, "subject-regex.uri", "", "Filter by subject URI regex (max 256 chars)")
 	cmd.Flags().StringSliceVar(&fo.SubjectDigest, "subject.digest", nil, "Filter by subject digest (algo:value, can be repeated)")
+	cmd.Flags().BoolVar(&fo.ExactDigestAlgorithm, "exact-digest-algorithm", false, "Match a subject digest under the algorithm given alone (by default a git object's id and the plain hash it is match each other: sha1:abc and gitCommit:abc)")
 	cmd.Flags().StringArrayVar(&fo.SubjectAnnotation, "subject.annotation", nil, "Filter by an annotation of a subject (key=value, can be repeated)")
 	cmd.Flags().StringVar(&fo.SignerIdentity, "signer", "", "Filter by signer identity")
 	cmd.Flags().BoolVar(&fo.SignedOnly, "signed", false, "Show only signed attestations")
@@ -89,5 +92,7 @@ func (fo *FilterOptions) Filters() (*client.Filters, error) {
 		SignerIdentity:     fo.SignerIdentity,
 		SignedOnly:         fo.SignedOnly,
 		ValidatedOnly:      fo.ValidatedOnly,
+
+		ExactDigestAlgorithm: fo.ExactDigestAlgorithm,
 	}, nil
 }

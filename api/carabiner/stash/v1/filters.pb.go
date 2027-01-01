@@ -46,8 +46,14 @@ type Filters struct {
 	// matched. It narrows the other subject filters: the same subject has to
 	// match them all.
 	SubjectAnnotations map[string]string `protobuf:"bytes,12,rep,name=subject_annotations,json=subjectAnnotations,proto3" json:"subject_annotations,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// exact_digest_algorithm matches each digest of subject_digest under the
+	// algorithm it names and no other. Unset, the id of a git object and the
+	// plain hash it is are the same digest: sha1:abc also matches a subject
+	// stated as gitCommit:abc, gitTree:abc, gitBlob:abc or gitTag:abc, and
+	// each of those matches sha1:abc (sha256 for an id of that length).
+	ExactDigestAlgorithm bool `protobuf:"varint,13,opt,name=exact_digest_algorithm,json=exactDigestAlgorithm,proto3" json:"exact_digest_algorithm,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *Filters) Reset() {
@@ -164,6 +170,13 @@ func (x *Filters) GetSubjectAnnotations() map[string]string {
 	return nil
 }
 
+func (x *Filters) GetExactDigestAlgorithm() bool {
+	if x != nil {
+		return x.ExactDigestAlgorithm
+	}
+	return false
+}
+
 // Cursor for pagination.
 type Cursor struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -221,7 +234,7 @@ var File_carabiner_stash_v1_filters_proto protoreflect.FileDescriptor
 
 const file_carabiner_stash_v1_filters_proto_rawDesc = "" +
 	"\n" +
-	" carabiner/stash/v1/filters.proto\x12\x12carabiner.stash.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x87\x06\n" +
+	" carabiner/stash/v1/filters.proto\x12\x12carabiner.stash.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbd\x06\n" +
 	"\aFilters\x12%\n" +
 	"\x0epredicate_type\x18\x01 \x01(\tR\rpredicateType\x12!\n" +
 	"\fsubject_name\x18\x02 \x01(\tR\vsubjectName\x12U\n" +
@@ -237,7 +250,8 @@ const file_carabiner_stash_v1_filters_proto_rawDesc = "" +
 	"\rcreated_since\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\fcreatedSince\x12?\n" +
 	"\rcreated_until\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\fcreatedUntil\x12d\n" +
-	"\x13subject_annotations\x18\f \x03(\v23.carabiner.stash.v1.Filters.SubjectAnnotationsEntryR\x12subjectAnnotations\x1a@\n" +
+	"\x13subject_annotations\x18\f \x03(\v23.carabiner.stash.v1.Filters.SubjectAnnotationsEntryR\x12subjectAnnotations\x124\n" +
+	"\x16exact_digest_algorithm\x18\r \x01(\bR\x14exactDigestAlgorithm\x1a@\n" +
 	"\x12SubjectDigestEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1aE\n" +

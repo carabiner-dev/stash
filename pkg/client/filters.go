@@ -18,6 +18,13 @@ type Filters struct {
 	// SubjectDigest filters by subject digest (algorithm -> value).
 	SubjectDigest map[string]string
 
+	// ExactDigestAlgorithm matches each digest of SubjectDigest under the
+	// algorithm it names and no other. Unset, the id of a git object and
+	// the plain hash it is are the same digest: sha1:abc also matches a
+	// subject stated as gitCommit:abc (or as a tree, a blob or a tag), and
+	// the reverse.
+	ExactDigestAlgorithm bool
+
 	// SubjectURI filters by exact subject URI.
 	SubjectURI string
 
@@ -72,6 +79,9 @@ func (f *Filters) toQueryParams(cursor *Cursor) url.Values {
 		}
 		for algo, value := range f.SubjectDigest {
 			params.Set("subject.digest."+algo, value)
+		}
+		if f.ExactDigestAlgorithm {
+			params.Set("exact_digest_algorithm", "true")
 		}
 		if f.SubjectURI != "" {
 			params.Set("subject.uri", f.SubjectURI)

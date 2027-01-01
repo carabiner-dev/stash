@@ -43,3 +43,21 @@ func TestFiltersSubjectAnnotationsToQueryParams(t *testing.T) {
 		t.Errorf("no annotations must send none: %v", unset)
 	}
 }
+
+// The exact matching of a digest's algorithm is sent only when asked for:
+// left out, the server matches a git object's id and the plain hash it is.
+func TestFiltersExactDigestAlgorithmToQueryParams(t *testing.T) {
+	digest := map[string]string{"sha1": "c796d7fd674422b8320139a119160215596a0f6a"}
+
+	params := (&Filters{SubjectDigest: digest, ExactDigestAlgorithm: true}).toQueryParams(nil)
+	if got := params.Get("exact_digest_algorithm"); got != "true" {
+		t.Errorf("exact_digest_algorithm = %q, want true", got)
+	}
+	if got := params.Get("subject.digest.sha1"); got != digest["sha1"] {
+		t.Errorf("subject.digest.sha1 = %q", got)
+	}
+
+	if unset := (&Filters{SubjectDigest: digest}).toQueryParams(nil); unset.Has("exact_digest_algorithm") {
+		t.Errorf("unset, it must not be sent: %v", unset)
+	}
+}
